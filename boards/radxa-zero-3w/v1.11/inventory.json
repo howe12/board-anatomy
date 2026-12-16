@@ -1,0 +1,499 @@
+[
+  {
+    "id": "rk3566",
+    "name": "主控 SoC：Rockchip RK3566",
+    "kind": "soc",
+    "refdes": "U1",
+    "side": "top",
+    "part": "RK3566",
+    "population": "fitted",
+    "positionMm": {
+      "x": 28.25,
+      "y": 17.3
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p03",
+      "sch-v111-p07",
+      "sch-v111-p08",
+      "sch-v111-p09",
+      "sch-v111-p13",
+      "sch-v111-p14",
+      "sch-v111-p16",
+      "sch-v111-p17",
+      "sch-v111-p18",
+      "sch-v111-p19",
+      "sch-v111-p20",
+      "sch-v111-p21"
+    ],
+    "status": "verified",
+    "note": "核心器件①。位号图：top SMB p.1，U1 标签中心 (28.25,17.30) mm（positionMm=位号文字中心；同图封装框 x 21.01–35.41、y 9.56–25.06，框中心约 (28.21,17.31)）。Pin 1：U1 封装右上切角旁有‘1’字与三角标，字中心约 (35.25,9.52) mm。原理图：V1.11 p.8 DDR PHY、p.13 SDMMC0/eMMC、p.14 LPDDR4、p.16 microSD、p.17 USB、p.18 HDMI、p.19 SDIO Wi-Fi、p.20 GPIO、p.21 电源供电。交叉核验：仅 top 位号图有 U1；p.3 框图把 RK3566 置于 LPDDR4/SDMMC0/SDMMC1/USB/HDMI/GPIO 的中心，p.13/p.14/p.16 的 U1 子符号与各外设网络同名。MPN 只到‘RK3566’级别（封装/完整订货料号 unknown）。"
+  },
+  {
+    "id": "lpddr4",
+    "name": "板载内存：LPDDR4 系列（1×32bit）",
+    "kind": "memory",
+    "refdes": "U10",
+    "side": "top",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": {
+      "x": 42.94,
+      "y": 14.43
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p03",
+      "sch-v111-p08",
+      "sch-v111-p14",
+      "brief-1.12"
+    ],
+    "status": "verified",
+    "note": "核心器件②。位号图：top SMB p.1，U10 标签中心 (42.94,14.43) mm；封装框 x 37.94–47.94、y 6.88–21.89，框中心约 (42.94,14.39)。Pin 1：左上角切角旁有‘1’字与圆点，字中心约 (35.91,6.51) mm。原理图：V1.11 p.14（页名 LPDDR4X_1X32bit，符号 LPDDR4_200P，U10A/U10B）与 U1 的 LPDDR4_* 网络相连（p.8 DDR PHY）；p.3 框图写 LPDDR4。具体颗粒 MPN unknown；产品简介写 1/2/4/8GB 多种 SKU，但 V1.11 原理图未给料号。证据冲突：p.14 页名写 LPDDR4X、符号写 LPDDR4；故只认‘LPDDR4 系列’，不选具体代际。交叉核验：通过。"
+  },
+  {
+    "id": "microsd-slot",
+    "name": "microSD 卡槽 J6",
+    "kind": "storage-slot",
+    "refdes": "J6",
+    "side": "bottom",
+    "part": "TFP09-2-12B",
+    "population": "fitted",
+    "positionMm": {
+      "x": 54.95,
+      "y": 14.98
+    },
+    "sourceIds": [
+      "bottom-smb-v111",
+      "sch-v111-p16",
+      "sch-v111-p13",
+      "sch-v111-p03",
+      "docs-faq"
+    ],
+    "status": "verified",
+    "note": "核心器件③。位号图：bottom SMB p.1，从底面看 J6 标签中心 (64.54,78.45) pt；换算到正面系（x 镜像）得 (54.95,14.98) mm。同图 J6 外形框约 x 51.93–58.24、y 9.88–20.14（中心 55.08,15.01）。原理图：V1.11 p.16（MicroSD Card），J6=TFP09-2-12B：1 DATA2←SDMMC0_D2，2 CD/DATA3←SDMMC0_D3，3 CMD←SDMMC0_CMD，4 VDD←VCC3V3_SYS（经 R90723 0R，C227 100nF），5 CLK←SDMMC0_CLK，6 VSS，7 DAT0←SDMMC0_D0，8 DAT1←SDMMC0_D1，9 CD→SDMMC0_DET（经 Q3 MMBT3904 等）。p.13 为 U1 侧同名 SDMMC0_* 网络；p.3 框图写 Micro TF Card→SDMMC0 x 4bit。交叉核验：通过（网络、位号、侧面、位置）。J6 的 pin1 丝印/引脚朝向在可读 PDF/DXF 中未找到明确‘1’或可交叉核证的标记，unknown，不猜测。"
+  },
+  {
+    "id": "microsd-card",
+    "name": "microSD 卡（用户自备的可移除存储介质）",
+    "kind": "storage-media",
+    "refdes": null,
+    "side": "external",
+    "part": "unknown",
+    "population": "external",
+    "positionMm": null,
+    "sourceIds": [
+      "docs-faq",
+      "sch-v111-p16"
+    ],
+    "status": "verified",
+    "note": "不是板载器件、没有 refdes 或固定坐标（positionMm=null）；插在 J6 卡槽中。数据存在这张卡里，不在卡槽、也不在 SoC 中。Radxa FAQ Q3 把 microSD 卡列为主要启动方式，Q10 用 lsblk 查看存储设备；FAQ Q2 建议容量≥8GB 用于启动，这属于系统/使用建议，不是 J6 的电气上限。外接/可移除，不计入 BOM 或 CAD 定位。"
+  },
+  {
+    "id": "emmc-optional",
+    "name": "可选板载 eMMC：U24（V1.11 原理图标 8GB）",
+    "kind": "storage-chip",
+    "refdes": "U24",
+    "side": "bottom",
+    "part": "KLM8G1GEAC-B031",
+    "population": "optional",
+    "positionMm": {
+      "x": 16.36,
+      "y": 14.79
+    },
+    "sourceIds": [
+      "bottom-smb-v111",
+      "sch-v111-p15",
+      "sch-v111-p13",
+      "sch-v111-p03",
+      "brief-1.12",
+      "docs-faq"
+    ],
+    "status": "verified",
+    "note": "位号图：bottom SMB p.1，U24 标签中心由底面坐标镜像换算为 (16.36,14.79) mm；外形框 x 9.90–22.90、y 9.02–20.51（中心 16.40,14.77）。原理图：V1.11 p.15（SPI Flash/eMMC），U24A/U24B=KLM8G1GEAC-B031（8GB，eMMC），接 eMMC_*、VCCIO_FLASH、VCC_3V3；p.13 为 SoC 侧；p.3 框图写 eMMC x 8bit。产品简介印刷 p.3/PDF p.4 写‘Optional Onboard eMMC Module 8GB / 16GB / 32GB / 64GB’，印刷 p.8/PDF p.9 的 SKU 表有带/不带 eMMC 两种。故 population=optional（按 SKU）；V1.11 原理图只给出 8GB 这一种具体料号，其余容量料号 unknown。J4 是 p.15 的 Maskrom 短接点，不是 eMMC。"
+  },
+  {
+    "id": "pmic-rk817",
+    "name": "电源管理 PMIC + Codec：RK817-5",
+    "kind": "pmic",
+    "refdes": "U9",
+    "side": "top",
+    "part": "RK817-5",
+    "population": "fitted",
+    "positionMm": {
+      "x": 58.44,
+      "y": 14.68
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p03",
+      "sch-v111-p21",
+      "sch-v111-p07"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，U9 标签中心 (58.44,14.68)。原理图 p.21：U9A–U9D（符号 PMIC_RK817_5）分 DCDC（BUCK1–4，外接 L17–L21 等电感）、LDO、Management、CODEC 四块；p.3 框图写 RK817-5 PMIC+Codec→Power for RK3566，并有 32.768kHz OUT / I2C0 / RESETn 到 SoC。p.7 为 RK3566 电源引脚与去耦。精确电压档位与全部输出网络不在此台账逐条展开。"
+  },
+  {
+    "id": "buck-rk860",
+    "name": "CPU 供电 BUCK 稳压器：RK860-0",
+    "kind": "buck-regulator",
+    "refdes": "U3",
+    "side": "top",
+    "part": "RK860-0",
+    "population": "fitted",
+    "positionMm": {
+      "x": 32.19,
+      "y": 28.48
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p22"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，U3 标签中心 (32.19,28.48)（靠下缘，J10 右侧）。原理图 p.22（Power_DC IN）显示 U3 的输入接 VCC_SYS / VCC3V3_PMU，SW 接 L2 0.24uH，输出 VDD_CPU；由 I2C0 及 PMIC_SLEEP_H 控制。p.3 框图也标出 VDD_CPU 供电域。"
+  },
+  {
+    "id": "usbc1-otg-power",
+    "name": "USB-C 1：USB 2.0 OTG + 5V 供电入口（J2）",
+    "kind": "usb-c-port",
+    "refdes": "J2",
+    "side": "top",
+    "part": "USB_TYPEC_115H0",
+    "population": "fitted",
+    "positionMm": {
+      "x": 54.01,
+      "y": 26.44
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p22",
+      "sch-v111-p03",
+      "docs-hw-interface",
+      "docs-faq",
+      "brief-1.12"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，J2 标签中心 (54.01,26.44)，位于下缘偏右（正面系）。原理图 p.22 页名 DC 5V IN：J2 的 VBUS（A4/A9/B4/B9）接 +5V_INPUT，经 R107（FB120/3A）到 VCC_SYS；CC1/CC2 各有 5.1k 下拉（6R9、6R10）；DP/DM 接 USB_OTG0_DP/DM；USB_OTG0_VBUSDET 经 R110/R111 采样 VCC_SYS。p.3 框图：USB2.0 OTG ↔ USB2 OTG。docs 硬件接口‘USB C 口’与‘电源接口’：USB-C 1 是 USB 2.0 OTG，支持供电与 OTG；FAQ Q5：只支持 5V 输入、推荐≥15W、接口 USB-C 1。产品简介印刷 p.4：USB-C 1=USB2.0 OTG and 5V power input；印刷 p.5 写 5V/2A 适配器。"
+  },
+  {
+    "id": "usbc2-usb3-host",
+    "name": "USB-C 2：USB 3.0 HOST（J9）",
+    "kind": "usb-c-port",
+    "refdes": "J9",
+    "side": "top",
+    "part": "USB_TYPEC_115H0",
+    "population": "fitted",
+    "positionMm": {
+      "x": 41.47,
+      "y": 26.38
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p17",
+      "sch-v111-p03",
+      "sch-v111-p05",
+      "docs-hw-interface",
+      "brief-1.12"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，J9 标签中心 (41.47,26.38)，在 J2 左侧、同在下缘。原理图 p.17（USB Port）：J9=USB_TYPEC_115H0；USB3.0_* 超高速差分经 U12 CH482d 接 USB3_HOST1_*（p.5/p.17），并接 USB3_HOST1_DP/DM；U6 ET7301B 为 CC 控制器，U11 SY6280AAC 由 VCC_SYS 供 AO_5V_B（VBUS），控制 net USB3.0_EN_H。p.3 框图：USB3.0 HOST1→TYPEC USB3.0。docs 硬件接口：USB-C 2=USB 3.0 HOST；供电用 USB-C 1。产品简介印刷 p.4 写 USB-C 2=USB 3.2 Gen 1 Host、最高 5Gbps；印刷 p.6 写最大 500mA。"
+  },
+  {
+    "id": "hdmi-micro",
+    "name": "Micro HDMI 输出 J10",
+    "kind": "display-port",
+    "refdes": "J10",
+    "side": "top",
+    "part": "HDMI_MICRO",
+    "population": "fitted",
+    "positionMm": {
+      "x": 12.45,
+      "y": 26.67
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p18",
+      "sch-v111-p03",
+      "docs-hw-interface",
+      "brief-1.12"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，J10 标签中心 (12.45,26.67)，下缘最左，接口朝下缘。原理图 p.18（HDMI2.0 TX）：J10=HDMI_MICRO，接 HDMI_TX*_PORT；附近有 U15/U16/U17 等 ESD 器件。p.3 框图：MICRO HDMI2.0 TX ← HDMI2.0 TX。docs 硬件接口：1 个 Micro HDMI；产品简介印刷 p.4/p.7：HDMI 2.0、CEC、最高 1080p60。"
+  },
+  {
+    "id": "wifi-bt-ap6212",
+    "name": "无线模块 Wi-Fi/BT：AP6212",
+    "kind": "wireless-module",
+    "refdes": "U19",
+    "side": "top",
+    "part": "AP6212",
+    "population": "fitted",
+    "positionMm": {
+      "x": 13.35,
+      "y": 13.79
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p19",
+      "sch-v111-p03",
+      "docs-faq",
+      "sch-v112-p19"
+    ],
+    "status": "verified",
+    "note": "V1.11 专用，勿混入 V1.12 或 3E。位号图：top SMB p.1，U19 标签中心 (13.35,13.79)，靠左。原理图 V1.11 p.19（WIFI/BT-SDIO）：U19=AP6212；接 SDMMC1_*、UART1、I2S2、WIFI_XTAL_IN/OUT 等；p.3 框图 SDMMC1↔WIFI。V1.12 p.19 的 U19 已改为 BL-M8800DS2（AIC8800 版），Y3 等改 NC。FAQ Q9：早期 AP6212 版仅 2.4GHz 802.11 b/g/n、Bluetooth 4.0；当前在售 V1.12I 换 Wi-Fi 6 双频/BT 5.4。冲突：p.3 框图泛写‘2.4/5GHz’，不用于 AP6212 版；按 FAQ 的型号说明。"
+  },
+  {
+    "id": "antenna-connector",
+    "name": "外接天线座 J8（CON6）",
+    "kind": "antenna-connector",
+    "refdes": "J8",
+    "side": "top",
+    "part": "CON6",
+    "population": "fitted",
+    "positionMm": {
+      "x": 3.68,
+      "y": 10.85
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p19"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，J8 标签中心 (3.68,10.85)，靠左缘。原理图 p.19：J8=CON6（6 个引脚），外接天线路径；经 1U1 OM8751D RF 开关与板载 ANT2 二选一。"
+  },
+  {
+    "id": "antenna-onboard",
+    "name": "板载天线 ANT2",
+    "kind": "antenna",
+    "refdes": "ANT2",
+    "side": "top",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": {
+      "x": 2.12,
+      "y": 18.9
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p19"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，ANT2 标签中心 (2.12,18.90)，靠左缘。原理图 p.19：ANT2 为板载天线，接 1U1 RF 开关；与 J8 外接天线座二选一（软件可配置，见硬件接口/天线说明；本页仅确认存在两条路径）。"
+  },
+  {
+    "id": "rf-switch",
+    "name": "天线 RF 开关 1U1",
+    "kind": "rf-switch",
+    "refdes": "1U1",
+    "side": "top",
+    "part": "OM8751D",
+    "population": "fitted",
+    "positionMm": {
+      "x": 4.77,
+      "y": 16.54
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p19",
+      "docs-revision"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，1U1 标签中心 (4.77,16.54)。原理图 p.19：OM8751D，有 RF1/RF2/ANT/V1/V2/GND 引脚；在板载 ANT2 与外接 J8 天线之间切换。版本页 V1.111（2023-10）给 1U1 增加已批准替代料（封装/引脚不变）；V1.11 图面值仍是 OM8751D；具体贴装批次替代料 unknown。"
+  },
+  {
+    "id": "camera-fpc",
+    "name": "摄像头接口：4-lane MIPI CSI FPC 座 J7",
+    "kind": "camera-connector",
+    "refdes": "J7",
+    "side": "bottom",
+    "part": "FPC-22P-0D5MM",
+    "population": "fitted",
+    "positionMm": {
+      "x": 3.22,
+      "y": 14.97
+    },
+    "sourceIds": [
+      "bottom-smb-v111",
+      "sch-v111-p09",
+      "sch-v111-p03",
+      "docs-hw-interface",
+      "brief-1.12"
+    ],
+    "status": "verified",
+    "note": "位号图：bottom SMB p.1，J7 标签中心由底面坐标镜像换算到正面系为 (3.22,14.97) mm，靠左缘（正面竖看是底边中央）。原理图 V1.11 p.9（RK3566_VI Interface）：J7=FPC-22P-0D5MM，走 MIPI_CSI_RX_D0–D3/CLK 4-lane 与 I2C2/I2C4、CIF_CLKOUT 到 U1P/U1M；p.3 框图：MIPI CSI RX 4-lane→22PIN FPC。docs 硬件接口：22-Pin、0.5mm 间距 FPC、4-lane MIPI CSI，给出 22 个信号名；产品简介：1×4-lane MIPI CSI。"
+  },
+  {
+    "id": "gpio-header",
+    "name": "40-pin 扩展排针 CON1",
+    "kind": "gpio-header",
+    "refdes": "CON1",
+    "side": "top",
+    "part": "2X20-F-2MM",
+    "population": "fitted",
+    "positionMm": {
+      "x": 32.47,
+      "y": 3.37
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p20",
+      "docs-hw-interface",
+      "brief-1.12",
+      "dxf-v111-2d"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，CON1 标签中心 (32.47,3.37)，沿上缘；top DXF 的 CON1 丝印框 50.8×5.08 mm，范围 x 7.05–57.85、y 0.79–5.87。两排 20 孔，孔中心 x=8.32+2.54k（k=0..19），y=2.06（上排）与 4.60（下排）。原理图 p.20 CON1=2X20-F-2MM，pin1 接 VCC3V3_SYS，pin2 接 +5V_INPUT，与 docs 的 40 PIN 表一致（Pin1=+3.3V、Pin2=+5.0V）。Pin1 物理侧：DXF 丝印三角箭头(8.25–9.05,6.23–7.03)指向左端下排焊盘 (8.32,4.60)，与上述 pin1/pin2 网络交叉相符；但这是自绘推断（图中没有直接‘1’字），标为 inferred。docs 提示 Pin3/5/27/28 有 I2C 上拉。"
+  },
+  {
+    "id": "clock-24mhz",
+    "name": "24 MHz 主时钟晶振 Y1",
+    "kind": "clock",
+    "refdes": "Y1",
+    "side": "top",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": {
+      "x": 26.51,
+      "y": 27.89
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p06",
+      "sch-v111-p03"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，Y1 标签中心 (26.51,27.89)，靠下缘（U1 下侧）。原理图 p.6（RK3566_OSC/PLL/PMUIO）标 Y1=24MHz，位于 U1G 的 OSC 区域；p.3 框图：24MHz 晶振↔OSC。具体厂家料号/负载电容 unknown（本任务只认标称 24MHz）。"
+  },
+  {
+    "id": "clock-32khz",
+    "name": "32.768 kHz RTC 晶振 Y6",
+    "kind": "clock",
+    "refdes": "Y6",
+    "side": "top",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": {
+      "x": 63.55,
+      "y": 10.32
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p21",
+      "sch-v111-p03"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，Y6 标签中心 (63.55,10.32)，靠右缘。原理图 p.21：Y6=32.768KHz，接 U9 PMIC 的 XIN/XOUT（pin 51/52 附近）；p.3 框图：32.768kHz OUT→SoC，另给 Wi-Fi。具体料号 unknown。"
+  },
+  {
+    "id": "clock-wifi-26mhz",
+    "name": "26 MHz Wi-Fi 时钟晶振 Y3",
+    "kind": "clock",
+    "refdes": "Y3",
+    "side": "bottom",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": {
+      "x": 7.99,
+      "y": 22.17
+    },
+    "sourceIds": [
+      "bottom-smb-v111",
+      "sch-v111-p19",
+      "sch-v112-p19"
+    ],
+    "status": "verified",
+    "note": "位号图：bottom SMB p.1，Y3 标签中心镜像换算后 (7.99,22.17) mm。原理图 p.19：Y3=26MHz_12PF，接 U19 的 WIFI_XTAL_IN/WIFI_XTAL_OUT；V1.12 p.19 把 Y3 标为 NC，属 V1.12 无线方案差异，不用于 V1.11。具体料号 unknown。"
+  },
+  {
+    "id": "decoupling-soc",
+    "name": "RK3566 电源去耦电容组（示例）",
+    "kind": "decoupling",
+    "refdes": "C1,C2,C4,C5,C6,C8,C9,C10,C11,C12,C13,C14",
+    "side": "bottom",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": null,
+    "sourceIds": [
+      "sch-v111-p07",
+      "bottom-smb-v111"
+    ],
+    "status": "verified",
+    "note": "组没有唯一锚点，positionMm=null（每个位号都可在 bottom SMB p.1 检索）。原理图 p.7（RK3566_Power/GND）：C1/C4/C9/C11=4.7uF 6.3V，C2/C6/C13=22uF 6.3V，C5/C10/C14=100nF 10V（C8/C12 同页），用于 U1 的 VDD_CPU/VDD_LOGIC/VDD_GPU_NPU 等轨去耦；它们均在 bottom SMB p.1 出现（如 C1 标签中心≈(31.47,19.59)、C14≈(26.67,14.02)）。具体厂家料号 unknown。"
+  },
+  {
+    "id": "decoupling-ddr",
+    "name": "LPDDR4 去耦电容组（示例）",
+    "kind": "decoupling",
+    "refdes": "C160,C161,C163,C164,C165,C166,C167,C168,C169,C170,C171,C172,C173,C174,C175,C176,C177,C178,C179,C180,C181,C183,C184,C185,C186,C187,C188,C189,C190,C191,C192,C193,C194,C195,C196,C197,C198,C199,C200,C201",
+    "side": "bottom",
+    "part": "unknown",
+    "population": "fitted",
+    "positionMm": null,
+    "sourceIds": [
+      "sch-v111-p14",
+      "bottom-smb-v111"
+    ],
+    "status": "verified",
+    "note": "组没有唯一锚点，positionMm=null。原理图 p.14：在 VCC_DDR/VCC0V4_DDR 轨上的 C160–C201 去耦网络（如 C160 22uF 6.3V、C163 1uF 10V、C164 等 100nF）；bottom SMB p.1 可检索这些位号，例如 C160 标签中心≈(44.52,15.01)、C201≈(47.37,18.57)。具体厂家料号 unknown。"
+  },
+  {
+    "id": "sdmmc0-host",
+    "name": "RK3566 片内 SDMMC0 主机控制器（4-bit）",
+    "kind": "on-chip-controller",
+    "refdes": "U1",
+    "side": "top",
+    "part": "RK3566",
+    "population": "on-chip",
+    "positionMm": {
+      "x": 28.25,
+      "y": 17.3
+    },
+    "sourceIds": [
+      "sch-v111-p03",
+      "sch-v111-p13",
+      "sch-v111-p16"
+    ],
+    "status": "verified",
+    "note": "片内功能，不是独立封装/位号。p.3 框图写 ‘SDMMC0 x 4bit’ 通往 Micro TF Card；p.13 是 U1I/U1J 的 SDMMC0_D0–D3/CMD/CLK 引脚；p.16 是 J6 侧同名网络。positionMm 使用所属 U1 的锚点，仅用于点击聚焦，不表示硅片内部位置。"
+  },
+  {
+    "id": "usb2-gpio-r45",
+    "name": "USB2_HOST2_DP / GPIO27 预留电阻 R45（默认不贴）",
+    "kind": "resistor-footprint",
+    "refdes": "R45",
+    "side": "top",
+    "part": "unknown",
+    "population": "not-fitted",
+    "positionMm": {
+      "x": 27.49,
+      "y": 8.16
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p20",
+      "docs-hw-interface"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，R45 标签中心 (27.49,8.16)。原理图 p.20 标 R45=NC（不贴）。硬件接口页‘40-Pin 引脚 USB 功能配置’：Pin27=USB2_HOST2_DP 对应 R45，Pin28=USB2_HOST2_DM 对应 R46；默认 R32/R39 为 0Ω 贴装，要启用 USB 需移除 R32/R39 并焊 R45/R46。"
+  },
+  {
+    "id": "usb2-gpio-r46",
+    "name": "USB2_HOST2_DM / GPIO28 预留电阻 R46（默认不贴）",
+    "kind": "resistor-footprint",
+    "refdes": "R46",
+    "side": "top",
+    "part": "unknown",
+    "population": "not-fitted",
+    "positionMm": {
+      "x": 28.12,
+      "y": 8.16
+    },
+    "sourceIds": [
+      "top-smb-v111",
+      "sch-v111-p20",
+      "docs-hw-interface"
+    ],
+    "status": "verified",
+    "note": "位号图：top SMB p.1，R46 标签中心 (28.12,8.16)。原理图 p.20 标 R46=NC（不贴）。与 R45 配对（Pin28=USB2_HOST2_DM）；默认 R32/R39 0Ω 贴装，改 USB 需移除 R32/R39 并焊 R45/R46（docs 硬件接口说明该修改需焊接技能）。"
+  }
+]
