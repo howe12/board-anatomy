@@ -28,7 +28,7 @@ const lessonSteps = lessons[0].steps;
 const browser = await chromium.launch({
   executablePath: edgePath,
   headless: true,
-  args: ["--disable-gpu"],
+  args: [],
 });
 
 let checks = 0;
@@ -43,7 +43,7 @@ function check(condition, message) {
   }
 }
 
-async function open(width, height, mobile = false) {
+async function open(width, height, mobile = false, hash = "#view=2d", waitSelector = ".board-svg") {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 1,
@@ -61,8 +61,8 @@ async function open(width, height, mobile = false) {
       console.error("CONSOLE", message.text());
     }
   });
-  await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.waitForSelector(".board-svg");
+  await page.goto(baseUrl + hash, { waitUntil: "networkidle" });
+  await page.waitForSelector(waitSelector);
   return { context, page };
 }
 
@@ -411,7 +411,7 @@ async function waitDialogClosed(page) {
     "Esc with no dialog returns from free exploration to the first-screen lesson state",
   );
   const hashPage = await context.newPage();
-  await hashPage.goto(`${baseUrl}#variant=not-installed`, { waitUntil: "networkidle" });
+  await hashPage.goto(`${baseUrl}#view=2d&variant=not-installed`, { waitUntil: "networkidle" });
   await hashPage.waitForSelector(".board-svg");
   await waitSteps(hashPage, "写入内存");
   check(
@@ -419,7 +419,7 @@ async function waitDialogClosed(page) {
       (await hashPage.locator(".catalog-panel .variant-value").innerText()) === "无 eMMC",
     "hash with variant only (t absent) keeps the default lesson step 4",
   );
-  await hashPage.goto(`${baseUrl}#variant=not-installed&t=0`, { waitUntil: "networkidle" });
+  await hashPage.goto(`${baseUrl}#view=2d&variant=not-installed&t=0`, { waitUntil: "networkidle" });
   await hashPage.waitForSelector(".board-svg");
   await waitSteps(hashPage, "检测插卡");
   check(
@@ -576,6 +576,218 @@ async function waitDialogClosed(page) {
   check(true, "mobile choosing U1 from all-modules opens its detail drawer");
   await page.keyboard.press("Escape");
   await waitDialogClosed(page);
+  await context.close();
+}
+
+/* ------------------------------------------------------------------ *
+ * T03 desktop: data-driven 3D, pick, lift, return, flip, view switch *
+ * ------------------------------------------------------------------ */
+{
+  const { context, page } = await open(
+    1280,
+    720,
+    false,
+    "",
+    '.stage3d-host[data-ready="true"]',
+  );
+  check(
+    (await page.locator(".app-shell").getAttribute("data-view")) === "3d" &&
+      (await page.locator('.view-toggle [data-view="3d"]').getAttribute("aria-pressed")) === "true" &&
+      (await page.locator('.view-toggle [data-view="2d"]').getAttribute("aria-pressed")) === "false",
+    "3D view can be opened directly and its mode toggle reflects the state",
+  );
+  check(
+    (await page.locator(".stage3d-canvas").count()) === 1 &&
+      (await page.locator(".board-svg").count()) === 0 &&
+      (await page.locator('[data-stage3d-slot]').count()) === 1,
+    "3D mode uses one canvas stage instead of the 2D SVG stage",
+  );
+  let hostData = await page.locator(".stage3d-host").evaluate((el) => ({ ...el.dataset }));
+  check(
+    hostData.nodeCount === "10" &&
+      hostData.selection === "lpddr4" &&
+      hostData.liftedId === "" &&
+      hostData.side === "top" &&
+      hostData.drawCalls !== "0" &&
+      Number(hostData.triangles) > 0,
+    "3D stage builds the data-driven board and reports a real WebGL draw",
+  );
+  check(
+    Number(hostData.triangles) <= 30000 && Number(hostData.drawCalls) <= 30,
+    `T03 geometry budget held (triangles=${hostData.triangles}, calls=${hostData.drawCalls})`,
+  );
+  check(
+    (await page.locator('[data-action="return-lift"]').isDisabled()) &&
+      (await page.locator('.stage3d-label[data-label-id="lpddr4"]').innerText()).includes("U10"),
+    "U10 is initially selected in 3D but not pre-lifted",
+  );
+
+  // Pointer raycast path: click the center probe of the selected U10 mesh.
+  await page.waitForFunction(
+    () => Boolean(document.querySelector(".stage3d-host")?.getAttribute("data-camera")),
+  );
+  const cameraBeforeInspect = await page.locator(".stage3d-host").getAttribute("data-camera");
+  const probe = await page.locator('.stage3d-probe[data-probe-id="lpddr4"]').boundingBox();
+  check(Boolean(probe), "selected U10 exposes a projected probe point");
+  if (probe) {
+    await page.mouse.click(probe.x + probe.width / 2, probe.y + probe.height / 2);
+  }
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".stage3d-host")?.getAttribute("data-lifted-id") === "lpddr4" &&
+      document.querySelector(".app-shell")?.getAttribute("data-mode") === "free",
+  );
+  check(
+    (await page.locator('[data-action="return-lift"]').isEnabled()) &&
+      (await page.locator('.stage3d-label[data-label-id="lpddr4"]').getAttribute("class")).includes("is-selected"),
+    "clicking the projected U10 mesh selects it and starts the lift; return becomes available",
+  );
+  const inspectBox = await page.locator(".stage3d-canvas").boundingBox();
+  if (inspectBox) {
+    await page.mouse.move(inspectBox.x + inspectBox.width * 0.5, inspectBox.y + inspectBox.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(inspectBox.x + inspectBox.width * 0.5 + 54, inspectBox.y + inspectBox.height * 0.5 + 16, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+  }
+  const cameraWhileInspect = await page.locator(".stage3d-host").getAttribute("data-camera");
+  check(
+    Boolean(cameraBeforeInspect) && cameraWhileInspect !== cameraBeforeInspect,
+    "orbiting while lifted changes the free camera",
+  );
+  await page.locator('[data-action="return-lift"]').click();
+  await page.waitForFunction(
+    () => document.querySelector(".stage3d-host")?.getAttribute("data-lifted-id") === "",
+  );
+  check(
+    (await page.locator(".detail-title").innerText()) === "运行内存 RAM" &&
+      (await page.locator(".stage3d-host").getAttribute("data-selection")) === "lpddr4",
+    "return lowers the part without dropping selection or the explanation",
+  );
+  await page.waitForTimeout(420);
+  check(
+    (await page.locator(".stage3d-host").getAttribute("data-camera")) === cameraBeforeInspect,
+    "return restores the camera snapshot captured before this inspection",
+  );
+
+  // Directory selection J6: flip + lift, one selected label, no leftover front label.
+  await page.locator('.catalog-panel [data-action="select"][data-id="microsd-slot"]').click();
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector(".stage3d-host");
+      return el?.getAttribute("data-side") === "bottom" && el?.getAttribute("data-lifted-id") === "microsd-slot";
+    },
+  );
+  await page.waitForTimeout(520);
+  hostData = await page.locator(".stage3d-host").evaluate((el) => ({ ...el.dataset }));
+  check(
+    (await page.locator('.stage3d-label[data-label-id="microsd-slot"].is-selected').count()) === 1 &&
+      (await page.locator('.stage3d-label[data-label-id="microsd-slot"]').isVisible()) &&
+      (await page.locator('.stage3d-label[data-label-id="lpddr4"]').isVisible()) === false,
+    "choosing J6 flips the 3D root and leaves one selected back-side label",
+  );
+  check(
+    hostData.side === "bottom" && hostData.liftedId === "microsd-slot" && hostData.selection === "microsd-slot",
+    "3D state mirrors the T02 selection, side and lift state after directory choose",
+  );
+
+  // Dragging is orbit, not a click; side toggle returns to front and clears the lift.
+  const canvasBox = await page.locator(".stage3d-canvas").boundingBox();
+  if (canvasBox) {
+    await page.mouse.move(canvasBox.x + canvasBox.width * 0.5, canvasBox.y + canvasBox.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(canvasBox.x + canvasBox.width * 0.5 + 70, canvasBox.y + canvasBox.height * 0.5 + 20, { steps: 4 });
+    await page.mouse.up();
+  }
+  check(
+    (await page.locator(".app-shell").getAttribute("data-mode")) === "free" &&
+      (await page.locator(".stage3d-host").getAttribute("data-selection")) === "microsd-slot",
+    "dragging the 3D canvas rotates without changing the selected part",
+  );
+  await page.locator('.side-toggle [data-side="top"]').click();
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector(".stage3d-host");
+      return el?.getAttribute("data-side") === "top" && el?.getAttribute("data-lifted-id") === "";
+    },
+  );
+  await page.waitForTimeout(100);
+  check(
+    (await page.locator('.stage3d-label[data-label-id="microsd-slot"]').isVisible()) === false,
+    "returning to the front removes the back-side 3D label",
+  );
+
+  // Mode switch keeps the state; 2D renders the same selection/SVG; returning re-attaches the same canvas.
+  await page.locator('.view-toggle [data-view="2d"]').click();
+  await page.waitForSelector(".app-shell[data-view='2d'] .board-svg");
+  check(
+    (await page.locator(".detail-title").innerText()) === "microSD 卡槽" &&
+      (await page.locator('.view-toggle [data-view="2d"]').getAttribute("aria-pressed")) === "true" &&
+      (await page.locator('[data-stage3d-slot]').count()) === 0,
+    "switching to 2D keeps selection and shows the data-driven SVG",
+  );
+  await page.locator('.view-toggle [data-view="3d"]').click();
+  await page.waitForSelector('.app-shell[data-view="3d"] .stage3d-host[data-ready="true"]');
+  await page.waitForTimeout(100);
+  hostData = await page.locator(".stage3d-host").evaluate((el) => ({ ...el.dataset }));
+  check(
+    hostData.selection === "microsd-slot" &&
+      hostData.side === "top" &&
+      hostData.liftedId === "" &&
+      hostData.view === "3d",
+    "switching back to 3D preserves selection/side and reuses the canvas without auto-lifting",
+  );
+
+  // Reload preserves view in hash and comes back to the same 3D state (not lifted).
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForSelector('.stage3d-host[data-ready="true"]');
+  hostData = await page.locator(".stage3d-host").evaluate((el) => ({ ...el.dataset }));
+  check(
+    hostData.view === "3d" &&
+      hostData.side === "top" &&
+      hostData.selection === "microsd-slot" &&
+      hostData.liftedId === "",
+    "reloading a 3D hash restores the view, selection and side without preserving transient lift",
+  );
+  await context.close();
+}
+
+/* ------------------------------------------------------------------ *
+ * T03: WebGL2 unavailable falls back to the same 2D data and course   *
+ * ------------------------------------------------------------------ */
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type === "webgl2") return null;
+      return original.call(this, type, ...args);
+    };
+  });
+  await page.goto(`${baseUrl}#view=3d`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".board-svg");
+  const loadedThreeChunk = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .some((entry) => entry.name.includes("three3d")),
+  );
+  check(
+    (await page.locator(".app-shell").getAttribute("data-view")) === "2d" &&
+      (await page.locator(".stage-fallback-note").innerText()).includes("WebGL2") &&
+      (await page.locator('.view-toggle [data-view="3d"]').isDisabled()) &&
+      (await page.locator(".stage3d-canvas").count()) === 0,
+    "WebGL2 unavailable falls back to 2D and disables the 3D mode with an explanation",
+  );
+  check(
+    !loadedThreeChunk,
+    "the WebGL2 fallback never requests the lazy Three.js chunk",
+  );
+  check(
+    (await page.locator(".detail-title").innerText()) === "运行内存 RAM" &&
+      (await page.locator(".board-svg .node.is-selected").count()) === 1,
+    "the WebGL2 fallback keeps the selected U10 and all T02 course state",
+  );
   await context.close();
 }
 

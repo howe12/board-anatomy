@@ -32,6 +32,8 @@ export interface RenderContext {
   board: BoardEntry;
   data: RevisionData;
   state: AppState;
+  webglAvailable?: boolean;
+  threeError?: string | null;
 }
 
 const KIND_LABELS: Record<string, string> = {
@@ -270,19 +272,40 @@ function renderDetailPanel(ctx: RenderContext): string {
 
 function renderStage(ctx: RenderContext): string {
   const { data, state } = ctx;
-  const boardArt = renderBoardSvg(data, state);
   const rev = data.revision;
   const sideText = state.side === "top" ? "正面" : "背面";
+  const can3d = ctx.webglAvailable !== false && !ctx.threeError;
+  const show3d = state.view === "3d" && can3d;
+  const viewButton = (view: "3d" | "2d", label: string) =>
+    `<button type="button" data-action="set-view" data-view="${view}" aria-pressed="${state.view === view}"${view === "3d" && !can3d ? " disabled" : ""}>${label}</button>`;
+  const board =
+    show3d
+      ? `<div class="board-wrap stage-3d-slot" data-stage3d-slot><div class="stage3d-loading" role="status">正在准备三维视图…</div></div>`
+      : `<div class="board-wrap ${state.side === "bottom" ? "is-back-view" : "is-front-view"}">${renderBoardSvg(data, state).svg}</div>`;
+  const fallbackNote = !can3d
+    ? `<p class="stage-fallback-note" role="status">${esc(ctx.threeError ?? "当前浏览器不支持 WebGL2，已显示二维图解。")}</p>`
+    : "";
   return `<section class="stage" aria-label="板卡定位图">
-    <div class="side-toggle" role="group" aria-label="选择板面">
-      <button type="button" data-action="set-side" data-side="top" aria-pressed="${state.side === "top"}">正面</button>
-      <button type="button" data-action="set-side" data-side="bottom" aria-pressed="${state.side === "bottom"}">背面</button>
+    <div class="stage-toolbar">
+      <div class="view-toggle" role="group" aria-label="视图模式">
+        ${viewButton("3d", "三维视图")}${viewButton("2d", "二维图解")}
+      </div>
+      <div class="side-toggle" role="group" aria-label="选择板面">
+        <button type="button" data-action="set-side" data-side="top" aria-pressed="${state.side === "top"}">正面</button>
+        <button type="button" data-action="set-side" data-side="bottom" aria-pressed="${state.side === "bottom"}">背面</button>
+      </div>
     </div>
-    <div class="board-wrap ${state.side === "bottom" ? "is-back-view" : "is-front-view"}">
-      ${boardArt.svg}
-    </div>
-    <p class="stage-caption">器件位置来自 ${esc(rev.label)} 位号图，外形与尺寸为教学示意</p>
-    <p class="sr-only" aria-live="polite">当前显示：${sideText}${state.mode === "lesson" ? ` · 读取过程第 ${state.t + 1} 步` : " · 自由探索"}</p>
+    ${board}
+    ${show3d ? `<div class="stage3d-meta">
+      <p class="stage3d-hint">拖动旋转 · 滚轮 / 双指缩放 · 点器件拆开</p>
+      <div class="stage3d-actions">
+        <button type="button" class="stage3d-action" data-action="reset-view">复位视角</button>
+        <button type="button" class="stage3d-action stage3d-return" data-action="return-lift" ${state.liftedId ? "" : "disabled"}>回装</button>
+      </div>
+    </div>` : ""}
+    ${fallbackNote}
+    <p class="stage-caption">${show3d ? `位置锚点来自 ${esc(rev.label)} 位号图；三维外形、材质与高度为教学示意` : `器件位置来自 ${esc(rev.label)} 位号图，外形与尺寸为教学示意`}</p>
+    <p class="sr-only" aria-live="polite">当前显示：${sideText} · ${show3d ? "三维视图" : "二维图解"}${state.mode === "lesson" ? ` · 读取过程第 ${state.t + 1} 步` : " · 自由探索"}</p>
   </section>`;
 }
 
@@ -340,7 +363,7 @@ export function renderApp(ctx: RenderContext): string {
   const { board, data, state } = ctx;
   const rev = data.revision;
   const listed = getListedItems(data, state);
-  return `<div class="app-shell" data-mode="${esc(state.mode)}" data-side="${esc(state.side)}">
+  return `<div class="app-shell" data-mode="${esc(state.mode)}" data-side="${esc(state.side)}" data-view="${esc(state.view)}">
     <header class="topbar">
       <div class="brand">
         ${renderBrandMark()}

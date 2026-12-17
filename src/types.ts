@@ -1,5 +1,23 @@
 export type Side = "top" | "bottom" | "external" | "unknown";
 export type Status = "verified" | "inferred" | "unknown";
+export type ModelStatus = "verified" | "inferred" | "teaching" | "unknown";
+export type ViewMode = "2d" | "3d";
+export type MaterialKey =
+  | "pcbMask"
+  | "pcbEdge"
+  | "chipEpoxy"
+  | "connectorMetal"
+  | "goldContact"
+  | "solderMaskDark";
+
+export const MATERIAL_KEYS: readonly MaterialKey[] = [
+  "pcbMask",
+  "pcbEdge",
+  "chipEpoxy",
+  "connectorMetal",
+  "goldContact",
+  "solderMaskDark",
+];
 export type Population =
   | "fitted"
   | "optional"
@@ -94,6 +112,7 @@ export interface RevisionEntry {
   defaultSelectionId: string;
   defaultStep: number;
   defaultSide: "top" | "bottom";
+  defaultView?: ViewMode;
   coreIdentity: CoreIdentity[];
   variantConfig: VariantConfig;
   boardFrame: BoardFrame;
@@ -150,6 +169,18 @@ export interface SceneNode {
   geometry: SceneGeometry | null;
   callout?: SceneCallout;
   geometrySourceIds?: string[];
+  model3d?: SceneNode3D;
+}
+
+export interface SceneNode3D {
+  heightMm: number | null;
+  heightStatus: ModelStatus;
+  liftMm?: number | null;
+  liftStatus?: ModelStatus;
+  materialKey: MaterialKey;
+  group?: string;
+  sourceIds?: string[];
+  note?: string;
 }
 
 export interface HeaderArt {
@@ -190,6 +221,14 @@ export interface SceneFile {
   revisionId: string;
   nodes: SceneNode[];
   artwork: SceneArtwork;
+  view3d?: SceneView3D;
+}
+
+export interface SceneView3D {
+  boardThicknessMm: number;
+  boardThicknessStatus: ModelStatus;
+  boardCornerRadiusMm: number;
+  note?: string;
 }
 
 export type EdgeKind = "power" | "control" | "data";
@@ -310,6 +349,9 @@ export interface AppState {
   lesson: string;
   t: number;
   side: BoardSide;
+  view: ViewMode;
+  /** Transient 3D presentation state; not written to the URL hash. */
+  liftedId: string | null;
   cameraOverride: null;
 }
 

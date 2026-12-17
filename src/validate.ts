@@ -14,6 +14,7 @@ import type {
   SourceRecord,
   VariantConfig,
 } from "./types";
+import { MATERIAL_KEYS } from "./types";
 
 const EDGE_KINDS = new Set(["power", "control", "data"]);
 const EDGE_SCOPES = new Set(["physical", "logical"]);
@@ -35,6 +36,8 @@ const GEOMETRY_KINDS = new Set([
   "tag",
 ]);
 const BLOCK_KEYS = new Set(["purpose", "missing", "io", "collaborators"]);
+const MODEL_STATUSES = new Set(["verified", "inferred", "teaching", "unknown"]);
+const MATERIAL_KEY_SET = new Set<string>(MATERIAL_KEYS);
 
 const nonEmpty = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
@@ -226,6 +229,7 @@ export function validateScene(
   scene: SceneFile,
   inventory: InventoryItem[],
   frame: BoardFrame,
+  sourceIds?: Set<string>,
 ): string[] {
   const errors: string[] = [];
   if (!scene || !Array.isArray(scene.nodes)) return ["scene: nodes missing"];
@@ -292,6 +296,42 @@ export function validateScene(
         errors.push(`scene node ${node.id}: invalid callout`);
       }
     }
+    if (node.model3d) {
+      const model = node.model3d;
+      if (!node.geometry) {
+        errors.push(`scene node ${node.id}: model3d exists but geometry is null`);
+      }
+      if (
+        model.heightMm !== null &&
+        (!finite(model.heightMm) || model.heightMm <= 0)
+      ) {
+        errors.push(`scene node ${node.id}: bad 3D heightMm`);
+      }
+      if (!MODEL_STATUSES.has(model.heightStatus)) {
+        errors.push(`scene node ${node.id}: bad 3D heightStatus`);
+      }
+      if (!MATERIAL_KEY_SET.has(model.materialKey)) {
+        errors.push(`scene node ${node.id}: unknown 3D materialKey ${String(model.materialKey)}`);
+      }
+      if (
+        model.liftMm !== undefined &&
+        model.liftMm !== null &&
+        (!finite(model.liftMm) || model.liftMm <= 0)
+      ) {
+        errors.push(`scene node ${node.id}: bad 3D liftMm`);
+      }
+      if (model.liftStatus !== undefined && !MODEL_STATUSES.has(model.liftStatus)) {
+        errors.push(`scene node ${node.id}: bad 3D liftStatus`);
+      }
+      if (model.liftMm !== undefined && model.liftMm !== null && !model.liftStatus) {
+        errors.push(`scene node ${node.id}: liftMm needs liftStatus`);
+      }
+      for (const sid of model.sourceIds ?? []) {
+        if (sourceIds && !sourceIds.has(sid)) {
+          errors.push(`scene node ${node.id}: unknown 3D sourceId ${sid}`);
+        }
+      }
+    }
   }
   const art = scene.artwork;
   if (!art || !art.viewBox || !art.artboard) {
@@ -318,6 +358,17 @@ export function validateScene(
       if (!finite(hole.x) || !finite(hole.y) || !finite(hole.radius) || hole.radius <= 0) {
         errors.push("scene: bad mounting hole artwork");
       }
+    }
+  }
+  if (scene.view3d) {
+    if (!finite(scene.view3d.boardThicknessMm) || scene.view3d.boardThicknessMm <= 0) {
+      errors.push("scene: bad 3D board thickness");
+    }
+    if (!finite(scene.view3d.boardCornerRadiusMm) || scene.view3d.boardCornerRadiusMm < 0) {
+      errors.push("scene: bad 3D board corner radius");
+    }
+    if (!MODEL_STATUSES.has(scene.view3d.boardThicknessStatus)) {
+      errors.push("scene: bad 3D board thickness status");
     }
   }
   for (const item of inventory) {
@@ -508,6 +559,13 @@ export function validateIndex(index: BoardsIndex): string[] {
       if (revision.defaultSide !== "top" && revision.defaultSide !== "bottom") {
         errors.push(`index: revision ${revision.id} bad defaultSide`);
       }
+      if (
+        revision.defaultView !== undefined &&
+        revision.defaultView !== "2d" &&
+        revision.defaultView !== "3d"
+      ) {
+        errors.push(`index: revision ${revision.id} bad defaultView`);
+      }
       if (!Number.isInteger(revision.defaultStep) || revision.defaultStep < 0) {
         errors.push(`index: revision ${revision.id} bad defaultStep`);
       }
@@ -555,7 +613,7 @@ export function validateRevision(
   errors.push(...validateSources(data.sources));
   errors.push(...validateInventory(data.inventory, sourceIds, revision.boardFrame));
   errors.push(...validateVariants(revision.variantConfig, data.inventory));
-  errors.push(...validateScene(data.scene, data.inventory, revision.boardFrame));
+  errors.push(...validateScene(data.scene, data.inventory, revision.boardFrame, sourceIds));
   errors.push(...validateEdges(data.edges, data.inventory, sourceIds));
   errors.push(...validateKnowledge(data.cards, data.inventory));
   errors.push(...validateCoreIdentity(revision.coreIdentity, data.inventory, data.cards));
@@ -570,6 +628,9 @@ export function validateRevision(
   const defaultLesson = data.lessons.find((lesson) => lesson.id === revision.defaultLessonId);
   if (defaultLesson && revision.defaultStep >= defaultLesson.steps.length) {
     errors.push("defaultStep is outside default lesson");
+  }
+  if (revision.defaultView === "3d" && !data.scene.view3d) {
+    errors.push("defaultView 3d requires scene.view3d");
   }
   return errors;
 }
@@ -623,6 +684,12 @@ export function validateState(state: AppState, data: RevisionData): string[] {
     }
   }
   if (state.side !== "top" && state.side !== "bottom") errors.push("state: bad side");
+  if (state.view !== "2d" && state.view !== "3d") errors.push("state: bad view");
+  if (state.liftedId !== null) {
+    const lifted = data.inventory.find((item) => item.id === state.liftedId);
+    if (!lifted) errors.push(`state: unknown liftedId ${state.liftedId}`);
+    if (state.view === "2d") errors.push("state: a 2D view cannot have a liftedId");
+  }
   return errors;
 }
 

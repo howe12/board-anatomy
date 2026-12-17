@@ -1,6 +1,6 @@
 # T03 前期技术调研：Three.js 开发板
 
-**状态**：调研完成，等待主控 T03 任务书；未正式实施 T03，没有上台 Three.js 依赖，没有把官方 CAD 文件提交进仓库。调研日期：2026-12-18。后续可实施规格见 [T03 详细设计](T03-DESIGN.md)。
+**状态**：调研完成；调研结论与 [T03 详细设计](T03-DESIGN.md) 已用于本次 T03 实现（分支 `dsh/t03-pre-research`，待评审）。实现仍没有提交任何官方 CAD 文件；调研日期：2026-12-18，实现与验证见 [T03 验证记录](T03-verification.md)。
 
 **结论先行**：T03 第一版建议用 **原生 Three.js + TypeScript + Vite**，按现有 `inventory.id` 用**自建低面数程序化几何**建整板与 U1/U10/J6 三处可拆几何；官方 STEP、DXF、产品简介只作为核对参照，除非维护者确认许可与位号映射。二维仍是由同一数据生成的 SVG 和课程回退；三维复用同一个 `AppState` 的 `selection`、`side`、`variant`、`mode`，不另做一套 board-name 分支。当前最需要先定的是：CAD 许可边界、竖向尺寸/厚度来源、T02 的 `t` 语义与画布持久化方式。
 
@@ -114,7 +114,7 @@ Z = z_mm                    (正值在正面法线方向；z 基准/板厚需数
 
 ### 4.1 版本与技术选型
 
-- 调研日 `npm view three version`：**0.187.0**，MIT，包目录约 21 MB（这是开发包体积，不等于首屏下载量）。当前仓库没有加入该依赖；T03 任务书批准后再按项目现有做法锁精确版本并提交 lockfile。
+- 调研日 `npm view three version`：**0.187.0**，MIT，包目录约 21 MB（这是开发包体积，不等于首屏下载量）。调研时仓库没有加入该依赖；T03 实现已按项目做法锁定精确版本 `0.187.0` 并提交 lockfile，3D 代码只在需要时动态加载。
 - 选 **原生 Three.js**（`three` + `three/addons/controls/OrbitControls.js` 等）而不是 React Three Fiber：仓库是 vanilla TS + Vite，没有 React；为了 T03 的一整块三维舞台引入 React 双运行时没有必要。R3F 只作为备选，不先改 UI 栈。
 - 首屏仍走当前二维（体积小、无 WebGL 也能完成学习）。3D 入口/选中后**动态 `import('three')`**；只有 WebGL2 可用时才加载 3D 模块。WebGLRenderer 文档说明 WebGL2 是当前渲染器；r163 起不支持 WebGL1。检测 `canvas.getContext('webgl2')`，失败就留在 2D 并显示相同的选择/课程，不出现空黑画布。
 

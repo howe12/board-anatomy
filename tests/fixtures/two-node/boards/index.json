@@ -68,7 +68,8 @@
               "fixture-note"
             ],
             "notes": "Only a two-node renderer/validator test fixture; never registered in boards/index.json."
-          }
+          },
+          "defaultView": "3d"
         }
       ]
     }

@@ -27,6 +27,15 @@
         "x": 23.8,
         "y": -3.15,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 1.8,
+        "heightStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "core",
+        "note": "外形/高度/抬起量为教学示意，不是实测。",
+        "liftMm": 2.5,
+        "liftStatus": "teaching"
       }
     },
     {
@@ -53,6 +62,15 @@
         "x": 44.6,
         "y": -3.15,
         "align": "start"
+      },
+      "model3d": {
+        "heightMm": 1.2,
+        "heightStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "core",
+        "note": "外形/高度/抬起量为教学示意，不是实测。",
+        "liftMm": 2.8,
+        "liftStatus": "teaching"
       }
     },
     {
@@ -79,6 +97,15 @@
         "x": 55.08,
         "y": -3.15,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 3.0,
+        "heightStatus": "teaching",
+        "materialKey": "connectorMetal",
+        "group": "core",
+        "note": "外形/高度/抬起量为教学示意，不是实测。",
+        "liftMm": 2.5,
+        "liftStatus": "teaching"
       }
     },
     {
@@ -105,6 +132,13 @@
         "x": 15.8,
         "y": -3.15,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 1.2,
+        "heightStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
       }
     },
     {
@@ -121,7 +155,14 @@
         "label": "RK817-5",
         "sublabel": "U9"
       },
-      "catalogLabel": "电源管理"
+      "catalogLabel": "电源管理",
+      "model3d": {
+        "heightMm": 0.9,
+        "heightStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
+      }
     },
     {
       "id": "wifi-bt-ap6212",
@@ -137,7 +178,14 @@
         "label": "AP6212",
         "sublabel": "U19"
       },
-      "catalogLabel": "无线通信"
+      "catalogLabel": "无线通信",
+      "model3d": {
+        "heightMm": 1.4,
+        "heightStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
+      }
     },
     {
       "id": "hdmi-micro",
@@ -162,6 +210,13 @@
         "x": 12.45,
         "y": 32.0,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 4.4,
+        "heightStatus": "teaching",
+        "materialKey": "connectorMetal",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
       }
     },
     {
@@ -220,6 +275,13 @@
         "x": 54.0,
         "y": 32.0,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 3.4,
+        "heightStatus": "teaching",
+        "materialKey": "connectorMetal",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
       }
     },
     {
@@ -244,6 +306,13 @@
         "x": 41.47,
         "y": 32.0,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 3.4,
+        "heightStatus": "teaching",
+        "materialKey": "connectorMetal",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
       }
     },
     {
@@ -311,6 +380,13 @@
         "x": 8.2,
         "y": 32.0,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 2.4,
+        "heightStatus": "teaching",
+        "materialKey": "connectorMetal",
+        "group": "board",
+        "note": "外形/高度/抬起量为教学示意，不是实测。"
       }
     },
     {
@@ -438,5 +514,11 @@
         "weight": 750
       }
     ]
+  },
+  "view3d": {
+    "boardThicknessMm": 1.6,
+    "boardThicknessStatus": "teaching",
+    "boardCornerRadiusMm": 2.4,
+    "note": "Teaching thickness and bevel; not a measured mechanical dimension."
   }
 }

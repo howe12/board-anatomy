@@ -15,6 +15,8 @@ import {
   serializeHash,
   setSide,
   setVariant,
+  setView,
+  liftTargetNodeId,
   stateFromHash,
   goToStep,
   nextStep,
@@ -36,6 +38,10 @@ let catalog: BrowserCatalog | null = null;
 let state: AppState | null = null;
 let overlay: Overlay | null = null;
 let dialogOpener: HTMLElement | null = null;
+let webgl2Available = false;
+let threeError: string | null = null;
+let stage3d: import("./three3d").BoardStage3D | null = null;
+let stage3dLoading = false;
 
 const mobileQuery = window.matchMedia("(max-width: 1020px)");
 
@@ -54,7 +60,13 @@ function currentBoard(): BoardEntry {
 }
 
 function context(): RenderContext {
-  return { board: currentBoard(), data: currentData(), state: state as AppState };
+  return {
+    board: currentBoard(),
+    data: currentData(),
+    state: state as AppState,
+    webglAvailable: webgl2Available,
+    threeError,
+  };
 }
 
 function isMobile(): boolean {
@@ -122,6 +134,71 @@ function renderAll(keepOverlay: boolean): void {
     updateOverlay(false);
   }
   writeHash();
+  syncStage3D();
+}
+
+function supportsWebGL2(): boolean {
+  try {
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl2");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function normalizeStateForBrowser(next: AppState): AppState {
+  if (next.view === "3d" && (!webgl2Available || threeError)) {
+    return { ...next, view: "2d", liftedId: null };
+  }
+  return next;
+}
+
+function syncStage3D(): void {
+  if (!state) return;
+  const slot = appRoot.querySelector<HTMLElement>("[data-stage3d-slot]");
+  if (state.view !== "3d" || !slot) {
+    stage3d?.setActive(false);
+    return;
+  }
+  if (stage3d) {
+    if (stage3d.host.parentElement !== slot) slot.replaceChildren(stage3d.host);
+    stage3d.setActive(true);
+    stage3d.update({ data: currentData(), state });
+    return;
+  }
+  if (stage3dLoading) return;
+  if (threeError) {
+    state = { ...state, view: "2d", liftedId: null };
+    renderAll(false);
+    return;
+  }
+  stage3dLoading = true;
+  void (async () => {
+    try {
+      const module = await import("./three3d");
+      const host = document.createElement("div");
+      const created = new module.BoardStage3D(
+        host,
+        { data: currentData(), state: state as AppState },
+        { onSelect: (id) => handleSelect(id, false, null) },
+      );
+      stage3d = created;
+      stage3dLoading = false;
+      if (state?.view === "3d") syncStage3D();
+      else created.setActive(false);
+    } catch (error) {
+      console.error(error);
+      stage3dLoading = false;
+      threeError = "三维视图加载失败，已显示二维图解。";
+      if (state?.view === "3d") {
+        state = { ...state, view: "2d", liftedId: null };
+        renderAll(false);
+      }
+    }
+  })();
 }
 
 function focusSnapshot(): string | null {
@@ -143,6 +220,10 @@ function focusSnapshot(): string | null {
   if (action === "set-side") {
     const side = active.getAttribute("data-side");
     return side ? `[data-action="set-side"][data-side="${CSS.escape(side)}"]` : null;
+  }
+  if (action === "set-view") {
+    const view = active.getAttribute("data-view");
+    return view ? `[data-action="set-view"][data-view="${CSS.escape(view)}"]` : null;
   }
   if (action === "goto-step") {
     const step = active.getAttribute("data-step");
@@ -193,11 +274,18 @@ function openDetailAfterRender(opener: HTMLElement | null): void {
   showOverlay({ type: "detail" }, opener);
 }
 
+function withLiftFor3D(next: AppState): AppState {
+  if (next.view !== "3d") return next;
+  return { ...next, liftedId: liftTargetNodeId(currentData(), next.selection) };
+}
+
 function handleSelect(id: string, fromOverlay: boolean, sourceEl: Element | null): void {
   if (!state) return;
   const previousOverlay = dialog.dataset.kind;
   const focusSel = fromOverlay ? null : focusSnapshot();
-  const next = selectItem(state, currentData(), id);
+  const canvasHadFocus = document.activeElement === stage3d?.canvas;
+  let next = selectItem(state, currentData(), id);
+  if (next.view === "3d") next = withLiftFor3D(next);
   if (fromOverlay) dismissOverlay();
   state = next;
   renderAll(false);
@@ -218,7 +306,8 @@ function handleSelect(id: string, fromOverlay: boolean, sourceEl: Element | null
         ?.focus({ preventScroll: true });
     }
   } else {
-    restoreFocus(focusSel);
+    if (canvasHadFocus) stage3d?.canvas.focus({ preventScroll: true });
+    else restoreFocus(focusSel);
   }
 }
 
@@ -258,6 +347,32 @@ function handleAction(target: HTMLElement, event: Event): void {
     return;
   }
 
+  if (action === "set-view") {
+    const view = target.getAttribute("data-view");
+    if (view !== "2d" && view !== "3d") return;
+    if (view === "3d" && (!webgl2Available || threeError)) return;
+    const focusSel = focusSnapshot();
+    state = setView(state, view);
+    renderAll(false);
+    restoreFocus(focusSel);
+    return;
+  }
+
+  if (action === "return-lift") {
+    if (!state.liftedId) return;
+    const focusSel = focusSnapshot();
+    state = { ...state, liftedId: null };
+    renderAll(false);
+    restoreFocus(focusSel, '[data-action="set-view"][data-view="3d"]');
+    return;
+  }
+
+  if (action === "reset-view") {
+    stage3d?.resetView();
+    restoreFocus('[data-action="reset-view"]');
+    return;
+  }
+
   if (action === "open-all") {
     if (fromOverlay) {
       overlay = { type: "all" };
@@ -294,6 +409,7 @@ function handleAction(target: HTMLElement, event: Event): void {
     if (!Number.isInteger(step)) return;
     const focusSel = focusSnapshot();
     state = goToStep(state, data, step);
+    if (state.view === "3d") state = withLiftFor3D(state);
     updateAfterStateChange({ keepOverlay: fromOverlay && overlay?.type === "detail", focusSelector: focusSel });
     return;
   }
@@ -302,6 +418,7 @@ function handleAction(target: HTMLElement, event: Event): void {
     if (!canGoNext(state, data)) return;
     const focusSel = focusSnapshot();
     state = nextStep(state, data);
+    if (state.view === "3d") state = withLiftFor3D(state);
     updateAfterStateChange({ keepOverlay: fromOverlay && overlay?.type === "detail", focusSelector: focusSel });
     return;
   }
@@ -310,6 +427,7 @@ function handleAction(target: HTMLElement, event: Event): void {
     if (!canGoPrevious(state, data)) return;
     const focusSel = focusSnapshot();
     state = previousStep(state, data);
+    if (state.view === "3d") state = withLiftFor3D(state);
     updateAfterStateChange({ keepOverlay: fromOverlay && overlay?.type === "detail", focusSelector: focusSel });
     return;
   }
@@ -317,13 +435,15 @@ function handleAction(target: HTMLElement, event: Event): void {
   if (action === "start-lesson") {
     const focusSel = focusSnapshot();
     state = goToStep(state, data, 0);
+    if (state.view === "3d") state = withLiftFor3D(state);
     updateAfterStateChange({ keepOverlay: fromOverlay && overlay?.type === "detail", focusSelector: focusSel });
     return;
   }
 
   if (action === "reset") {
     if (overlay) dismissOverlay();
-    state = resetState(data);
+    state = normalizeStateForBrowser(resetState(data));
+    stage3d?.resetView();
     const focusSel = focusSnapshot();
     renderAll(false);
     if (isMobile()) {
@@ -346,7 +466,8 @@ function handleClick(event: MouseEvent): void {
 
 function handleKeydown(event: KeyboardEvent): void {
   if (state && event.key === "Escape" && !dialog.open && state.mode === "free") {
-    state = resetState(currentData());
+    const keptView = state.view;
+    state = normalizeStateForBrowser({ ...resetState(currentData()), view: keptView });
     renderAll(false);
     restoreFocus('[data-action="reset"]', ".detail-title");
     return;
@@ -392,7 +513,8 @@ function attachListeners(): void {
     const data = currentData();
     const base = getInitialState(data);
     let next = stateFromHash(location.hash, base, data);
-    if (validateState(next, data).length > 0) next = base;
+    next = normalizeStateForBrowser(next);
+    if (validateState(next, data).length > 0) next = normalizeStateForBrowser(base);
     if (JSON.stringify(next) === JSON.stringify(state)) return;
     if (dialog.open || overlay) dismissOverlay();
     state = next;
@@ -416,6 +538,7 @@ function escapeText(value: string): string {
 
 async function boot(): Promise<void> {
   appRoot.innerHTML = `<div class="boot"><div class="boot-mark" aria-hidden="true"></div><p>正在读取板卡台账…</p></div>`;
+  webgl2Available = supportsWebGL2();
   catalog = await loadCatalog();
   const { index } = catalog;
   const board = findBoard(index, index.defaultBoardId) ?? index.boards[0];
@@ -425,7 +548,10 @@ async function boot(): Promise<void> {
   if (!data) throw new Error(`Revision data not loaded: ${board.id}/${revision.id}`);
   const initial = getInitialState(data);
   let restored = stateFromHash(location.hash, initial, data);
-  if (validateState(restored, data).length > 0) restored = initial;
+  restored = normalizeStateForBrowser(restored);
+  if (validateState(restored, data).length > 0) {
+    restored = normalizeStateForBrowser(initial);
+  }
   state = restored;
   attachListeners();
   renderAll(false);
