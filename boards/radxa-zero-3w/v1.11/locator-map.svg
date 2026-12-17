@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="800" viewBox="0 0 1500 800" role="img" aria-labelledby="title desc">
+<title id="title">Radxa ZERO 3W V1.11 简化定位示意（自绘）</title>
+<desc id="desc">正面与背面使用同一个正面基准坐标系；核心器件 U1、U10 在正面，J6、U24 在背面。B 面板是背面器件投影到正面坐标系的俯视图，不是从背面观看。非官方图，仅用于 T01 教学取证。</desc>
+<defs>
+<style>
+text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Arial, sans-serif; fill: #0f172a; }
+.small { font-size: 12px; fill: #334155; }
+.tiny { font-size: 11px; fill: #334155; }
+.h { font-size: 17px; font-weight: 700; }
+.title { font-size: 29px; font-weight: 800; }
+.sub { font-size: 14px; fill: #475569; }
+.note { font-size: 13px; fill: #334155; }
+.axis { stroke: #0f172a; stroke-width: 1.5; fill: none; }
+.leader { stroke: #475569; stroke-width: 1; fill: none; }
+</style>
+<marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 z" fill="#0f172a"/></marker>
+</defs>
+<rect width="1500" height="800" fill="#ffffff"/>
+<text class="title" x="40" y="46">Radxa ZERO 3W V1.11 · 简化定位示意（自绘，非官方图）</text>
+<text class="sub" x="40" y="74">正面基准 = top 位号图 p.1 的未旋转画布（65 × 30 mm，横放）；原点为板框外接矩形左上角，x 向右、y 向下；所有数值单位 mm。</text>
+<text class="h" x="60" y="118">A · TOP 正面（top SMB p.1）</text>
+<text class="h" x="780" y="118">B · BOTTOM 背面（bottom SMB p.1）</text>
+<text class="small" x="780" y="138">投影到正面系（俯视）· 非从背面观看 · 只转换一次</text>
+<rect x="60" y="150" width="650.1" height="300.1" rx="18" ry="18" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<text class="tiny" x="66" y="166">0,0 →</text>
+<rect x="780" y="150" width="650.1" height="300.1" rx="18" ry="18" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<text class="tiny" x="786" y="166">0,0 →</text>
+<rect x="130.5" y="157.9" width="508.0" height="50.8" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.8"/>
+<text class="small" style="font-size:12px" x="384.5" y="187.3" text-anchor="middle">CON1 · 40-pin（2×20, 2.54 mm）</text>
+<rect x="270.1" y="245.6" width="144.0" height="155.0" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="1.8"/>
+<text class="small" style="font-size:15px" x="342.1" y="327.1" text-anchor="middle">U1 · RK3566</text>
+<rect x="439.4" y="218.8" width="100.0" height="150.0" fill="#bbf7d0" stroke="#15803d" stroke-width="1.8"/>
+<text class="small" style="font-size:14px" x="489.4" y="297.8" text-anchor="middle">U10 · LPDDR4</text>
+<rect x="1299.3" y="248.8" width="63.1" height="102.7" fill="#fde68a" stroke="#b45309" stroke-width="1.8"/>
+<text class="small" style="font-size:11px" x="1330.8" y="304.1" text-anchor="middle">J6 · µSD 槽</text>
+<rect x="879.0" y="240.2" width="130.0" height="115.0" fill="#f5d0fe" stroke="#a21caf" stroke-width="1.8"/>
+<text class="small" style="font-size:12px" x="944.0" y="301.7" text-anchor="middle">U24 · eMMC（可选）</text>
+<circle cx="193.5" cy="287.9" r="4" fill="#475569"/>
+<text class="tiny" x="199.5" y="281.9" text-anchor="start">U19 · AP6212</text>
+<circle cx="644.4" cy="296.8" r="4" fill="#475569"/>
+<text class="tiny" x="638.4" y="290.8" text-anchor="end">U9 · RK817-5</text>
+<circle cx="600.1" cy="414.4" r="4" fill="#475569"/>
+<text class="tiny" x="600.1" y="402.4" text-anchor="middle">J2 · USB-C 1</text>
+<circle cx="474.7" cy="413.8" r="4" fill="#475569"/>
+<text class="tiny" x="474.7" y="401.8" text-anchor="middle">J9 · USB-C 2</text>
+<circle cx="184.5" cy="416.7" r="4" fill="#475569"/>
+<text class="tiny" x="184.5" y="434.7" text-anchor="middle">J10 · Micro HDMI</text>
+<circle cx="812.2" cy="299.7" r="3.5" fill="#475569"/>
+<text class="tiny" x="818.2" y="295.7" text-anchor="start">J7 · CSI FPC</text>
+<circle cx="859.9" cy="371.7" r="3.5" fill="#475569"/>
+<text class="tiny" x="865.9" y="385.7" text-anchor="start">Y3 · 26 MHz</text>
+<line class="axis" x1="60" y1="488" x2="122" y2="488" marker-end="url(#arrow)"/><text class="small" x="128" y="492">x（右）</text>
+<line class="axis" x1="60" y1="488" x2="60" y2="548" marker-end="url(#arrow)"/><text class="small" x="68" y="548">y（下）</text>
+<text class="small" x="235" y="470">● 位号文字中心 = positionMm 教学锚点</text>
+<text class="small" x="235" y="489">▭ 实测于位号图的封装框 / 丝印框（仅 U1、U10、J6、U24、CON1）</text>
+<text class="small" x="235" y="508">Pin 1 证据见 findings §3.3 / inventory note；此图不画 Pin 1 标记，避免与 CON1 边框混淆</text>
+<text class="note" x="60" y="590" font-weight="700">B 面板非从背面观看：它把 bottom SMB 的器件坐标按 x_F = 65.0145 − x_bottom、y_F = y 一次性投影到正面系俯视图；不要再镜像一次。直接看背面时 x_背 = 65.0145 − x_正。</text>
+<text class="note" x="60" y="613">尺寸：top SMB 板框 65.014 × 30.006 mm；2D DXF OUTLINE 65.002 × 30.006 mm；Product Brief 印刷 p.5 公称 30.0 × 65.0 mm、4×Ø2.8；制造公差未给 → unknown。</text>
+<text class="note" x="60" y="636">版本：PCB 固定 V1.11；V1.12 图 p.19 已换 BL-M8800DS2 / AP6212 不同；V1.12 图 p.4 strap 与版本页冲突；Brief 修订 1.12（2026）不是 PCB 版次。</text>
+<text class="note" x="60" y="659">未决：J6 Pin 1 unknown（已接受）；CON1 Pin 1 inferred；J6 图框 6.31×10.26 mm 不是真实外壳尺寸，插卡方向 inferred/unknown，T03 前不做确定性插拔动画；LPDDR4/晶振料号、公差、STEP 许可 unknown。</text>
+<text class="tiny" x="60" y="690">核心锚点：U1 (28.25,17.30) · U10 (42.94,14.43) · J6 (54.95,14.98) · U24 (16.36,14.79)　｜　该图为执行者自行绘制，方向与数值以 inventory.json / findings.md 为准；为简化只标关键器件，其余 12 个模块见 inventory.json。</text>
+<text class="tiny" x="60" y="714">TOP 方向：CON1 在上缘（y≈0.8–5.9）；J10/HDMI、J9、J2 沿下缘（y≈26–30）；U19 在左上；U1 居中；U10 在 U1 右上。BOTTOM（投影后）：J6 右中、U24 左中、J7 左缘、Y3 左下。</text>
+</svg>
