@@ -68,10 +68,11 @@
       "sch-v111-p16",
       "sch-v111-p13",
       "sch-v111-p03",
+      "sch-v111-p06",
       "docs-faq"
     ],
     "status": "verified",
-    "note": "核心器件③。位号图：bottom SMB p.1，从底面看 J6 标签中心 (64.54,78.45) pt；换算到正面系（x 镜像）得 (54.95,14.98) mm。同图 J6 外形框约 x 51.93–58.24、y 9.88–20.14（中心 55.08,15.01）。原理图：V1.11 p.16（MicroSD Card），J6=TFP09-2-12B：1 DATA2←SDMMC0_D2，2 CD/DATA3←SDMMC0_D3，3 CMD←SDMMC0_CMD，4 VDD←VCC3V3_SYS（经 R90723 0R，C227 100nF），5 CLK←SDMMC0_CLK，6 VSS，7 DAT0←SDMMC0_D0，8 DAT1←SDMMC0_D1，9 CD→SDMMC0_DET（经 Q3 MMBT3904 等）。p.13 为 U1 侧同名 SDMMC0_* 网络；p.3 框图写 Micro TF Card→SDMMC0 x 4bit。交叉核验：通过（网络、位号、侧面、位置）。J6 的 pin1 丝印/引脚朝向在可读 PDF/DXF 中未找到明确‘1’或可交叉核证的标记，unknown，不猜测。"
+    "note": "核心器件③。位号图：bottom SMB p.1，从底面看 J6 标签中心 (64.54,78.45) pt；换算到正面系（x 镜像）得 (54.95,14.98) mm。同图 J6 外形框约 x 51.93–58.24、y 9.88–20.14（约 6.31×10.26 mm；这是位号图框线，不是真实卡槽外壳尺寸）。原理图：V1.11 p.16（MicroSD Card），J6=TFP09-2-12B。静态引脚映射（无向）：pin1 DATA2 ↔ SDMMC0_D2；pin2 CD/DATA3 ↔ SDMMC0_D3；pin3 CMD ↔ SDMMC0_CMD；pin4 VDD ↔ VCC3V3_SYS（经 R90723 0R；C227 100nF 并在该节点到 GND 作去耦，不在供电路径中串联）；pin5 CLK ↔ SDMMC0_CLK；pin6 VSS ↔ GND；pin7 DAT0 ↔ SDMMC0_D0；pin8 DAT1 ↔ SDMMC0_D1；pin9 CD ↔ 卡检测电路（R137/R138 等与 Q3 MMBT3904M）→ 板级网络 SDMMC0_DET_L。p.13 是 U1 侧 SDMMC0 网络（DAT0–D3、CMD、CLK 六条总线信号）；p.6 上 SDMMC0_DET_L 是网络名，SDMMC0_DET 是 U1 的引脚功能名；VDD/VSS 是供电与地，卡检测是另一路电路。p.3 框图写 Micro TF Card → SDMMC0 ×4bit。交叉核验：通过（网络、位号、侧面、位置）。J6 的 pin1 丝印/引脚朝向在可读 PDF/DXF 中未见可直接交叉核证的标记，unknown，不猜测；插卡方向按 inferred/unknown 处理，不以本图作确定性插拔动画依据。"
   },
   {
     "id": "microsd-card",

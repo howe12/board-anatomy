@@ -25,7 +25,14 @@ const STATUSES = new Set(["verified", "inferred", "unknown"]);
 const POPULATIONS = new Set([
   "fitted", "optional", "not-fitted", "external", "on-chip", "unknown",
 ]);
-const CORE_IDS = ["rk3566", "lpddr4", "microsd-slot"];
+const V111_SCHEMATIC_URL =
+  "https://dl.radxa.com/zero3/docs/hw/3w/radxa_zero_3w_v1110_schematic.pdf";
+const CORE_EXPECTED = new Map([
+  ["rk3566", { refdes: "U1", side: "top", placement: "top-smb-v111" }],
+  ["lpddr4", { refdes: "U10", side: "top", placement: "top-smb-v111" }],
+  ["microsd-slot", { refdes: "J6", side: "bottom", placement: "bottom-smb-v111" }],
+]);
+const CORE_IDS = [...CORE_EXPECTED.keys()];
 const REQUIRED_IDS = [
   "rk3566", "lpddr4", "microsd-slot", "microsd-card", "emmc-optional",
   "pmic-rk817", "buck-rk860", "usbc1-otg-power", "usbc2-usb3-host",
@@ -46,6 +53,7 @@ const isPlainObject = (value) =>
 
 const sources = readJson("sources.json");
 const inventory = readJson("inventory.json");
+const sourceById = new Map(sources.map((source) => [source.id, source]));
 
 check(Array.isArray(sources), "sources.json: top level must be an array");
 check(Array.isArray(inventory), "inventory.json: top level must be an array");
@@ -117,8 +125,15 @@ for (const item of inventory) {
     Array.isArray(item.sourceIds) && item.sourceIds.length > 0,
     `item ${item.id}: sourceIds must be a non-empty array`,
   );
-  for (const sid of item.sourceIds ?? []) {
+  const seenSourceIds = new Set();
+  for (const sid of Array.isArray(item.sourceIds) ? item.sourceIds : []) {
     referencedSourceIds += 1;
+    check(nonEmptyString(sid), `item ${item.id}: sourceIds must contain strings`);
+    check(
+      !seenSourceIds.has(sid),
+      `item ${item.id}: duplicate sourceId ${sid}`,
+    );
+    seenSourceIds.add(sid);
     check(sourceIds.has(sid), `item ${item.id}: unknown sourceId ${sid}`);
   }
   if (item.positionMm === null) {
@@ -150,14 +165,30 @@ for (const id of REQUIRED_IDS) {
 }
 for (const id of CORE_IDS) {
   const item = inventory.find((entry) => entry.id === id);
+  const expected = CORE_EXPECTED.get(id);
   check(Boolean(item), `core id missing: ${id}`);
+  check(
+    item && item.refdes === expected.refdes,
+    `core ${id}: refdes must be ${expected.refdes} (got ${item?.refdes})`,
+  );
+  check(
+    item && item.side === expected.side,
+    `core ${id}: side must be ${expected.side} (got ${item?.side})`,
+  );
+  const coreSourceIds = Array.isArray(item?.sourceIds) ? item.sourceIds : [];
+  check(
+    coreSourceIds.includes(expected.placement),
+    `core ${id}: missing ${expected.side}-side placement source ${expected.placement}`,
+  );
+  check(
+    coreSourceIds.some(
+      (sid) => sourceById.get(sid)?.url === V111_SCHEMATIC_URL,
+    ),
+    `core ${id}: missing a V1.11 schematic source`,
+  );
   check(
     item && isPlainObject(item.positionMm),
     `core item ${id}: positionMm must be non-null`,
-  );
-  check(
-    item && Array.isArray(item.sourceIds) && item.sourceIds.length >= 2,
-    `core item ${id}: needs placement + schematic sourceIds`,
   );
   check(
     item && item.status === "verified",
@@ -183,7 +214,10 @@ console.log(
   `PASS positions: ${nonNullPositions} inside 0..${BOARD_WIDTH_MM} x 0..${BOARD_HEIGHT_MM} mm; ${nullPositions} null (external/decoupling groups)`,
 );
 console.log(
-  `PASS core positions: ${CORE_IDS.join(", ")} (non-null, >=2 sources each)`,
+  `PASS core positions + identity: ${CORE_IDS.map((id) => {
+    const item = inventory.find((entry) => entry.id === id);
+    return `${id}=${item.refdes}/${item.side}`;
+  }).join(", ")} (non-null, matching placement + V1.11 schematic)`,
 );
 console.log(
   `PASS coverage: ${REQUIRED_IDS.length}/${REQUIRED_IDS.length} required ids present`,

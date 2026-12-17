@@ -32,7 +32,7 @@
     "url": "https://www.sdcard.org/cms/wp-content/themes/sdcard-org/dl.php?f=Part1_Physical_Layer_Simplified_Specification_Ver9.00.pdf",
     "revision": "Version 9.00（2022-08-22）",
     "accessed": "2026-12-17",
-    "locator": "CMD17 (READ_SINGLE_BLOCK) 命令、R1 响应与 512 字节数据块的协议描述（命令表/数据读段）",
+    "locator": "CMD17 (READ_SINGLE_BLOCK) 命令、单块读说明（SDHC/SDXC 块长固定 512 字节）；本教学示例假定已初始化、请求单块",
     "rights": "SD Card Association 公开的 Simplified Specification；只引用链接，不复制正文"
   },
   {
@@ -80,7 +80,7 @@
     "url": "https://dl.radxa.com/zero3/docs/hw/3w/radxa_zero_3w_v1110_schematic.pdf",
     "revision": "V1.11（标题栏日期 2023-09-21；PDF 元数据名 [rs107]zero 3w_v1.11_20230921）",
     "accessed": "2026-12-17",
-    "locator": "p.06/22 · RK3566_OSC/PLL/PMUIO · Y1=24MHz 晶振；U1G 的 OSC 与 32.768kHz 相关网络",
+    "locator": "p.06/22 · RK3566_OSC/PLL/PMUIO · U1G 的 SDMMC0_DET_L 网络与 SDMMC0_DET 引脚功能名（区分网络名与引脚功能名）；Y1=24MHz 晶振；OSC 与 32.768kHz 相关网络",
     "rights": "Radxa 官方下载文件；下载页与文件内未见再分发许可；本仓库只存引用、哈希与摘要，不收录原件",
     "sha256": "a3e1334c231e9fb1c85a730dd27e573d734fa048dc440a8beab009a9692b64ed"
   },
@@ -120,7 +120,7 @@
     "url": "https://dl.radxa.com/zero3/docs/hw/3w/radxa_zero_3w_v1110_schematic.pdf",
     "revision": "V1.11（标题栏日期 2023-09-21；PDF 元数据名 [rs107]zero 3w_v1.11_20230921）",
     "accessed": "2026-12-17",
-    "locator": "p.13/22 · RK3566_Flash/SD · U1I/U1J：SDMMC0_D0–D3 / CMD / CLK，eMMC_* 网络",
+    "locator": "p.13/22 · RK3566_Flash/SD · U1I/U1J：SDMMC0 的 DAT0–D3、CMD、CLK 六条总线网络；另有 eMMC_* 网络（VDD/VSS 供电地与卡检测不在此页当作同名总线）",
     "rights": "Radxa 官方下载文件；下载页与文件内未见再分发许可；本仓库只存引用、哈希与摘要，不收录原件",
     "sha256": "a3e1334c231e9fb1c85a730dd27e573d734fa048dc440a8beab009a9692b64ed"
   },
@@ -150,7 +150,7 @@
     "url": "https://dl.radxa.com/zero3/docs/hw/3w/radxa_zero_3w_v1110_schematic.pdf",
     "revision": "V1.11（标题栏日期 2023-09-21；PDF 元数据名 [rs107]zero 3w_v1.11_20230921）",
     "accessed": "2026-12-17",
-    "locator": "p.16/22 · MicroSD Card · J6 = TFP09-2-12B（MicroSD Card）；SDMMC0_D2/D3/CMD/VDD/CLK/VSS/D0/D1 与 CD",
+    "locator": "p.16/22 · MicroSD Card · J6=TFP09-2-12B；pin1–8：DATA2/CD-DATA3/CMD/VDD/CLK/VSS/DAT0/DAT1 ↔ SDMMC0_D2/D3/CMD/VCC3V3_SYS/CLK/GND/D0/D1（VDD 经 R90723 0R；C227 100nF 并接去耦）；pin9 CD→卡检测电路（Q3/R137/R138 等）→板级网络 SDMMC0_DET_L",
     "rights": "Radxa 官方下载文件；下载页与文件内未见再分发许可；本仓库只存引用、哈希与摘要，不收录原件",
     "sha256": "a3e1334c231e9fb1c85a730dd27e573d734fa048dc440a8beab009a9692b64ed"
   },
@@ -283,5 +283,23 @@
     "locator": "PDF p.1 封面 Revision 1.12 2026-09-20；PDF p.3 修订表；PDF p.4（印刷 p.3）§3.1 Hardware；PDF p.6（印刷 p.5）§4 Mechanical Specification（30.0×65.0、4×Ø2.8）；PDF p.9（印刷 p.8）§7 Models and SKU（DRAM 1/2/4/8GB、eMMC 8/16/32/64GB、带/不带 eMMC SKU）",
     "rights": "Radxa 官方下载文件；下载页与文件内未见再分发许可；本仓库只存引用、哈希与摘要，不收录原件",
     "sha256": "f01495a08f9616b3d2d655337ca45c8b7b1328ff75393fe59f2192bfc25c456a"
+  },
+  {
+    "id": "sd-spec-archive",
+    "title": "SD Association · Simplified Specification Archives（Physical Layer Simplified Specification 归档）",
+    "url": "https://www.sdcard.org/downloads/pls/archives/",
+    "revision": "归档页列出 Physical Layer Simplified Specification 9.00（Aug. 22, 2022）等版本",
+    "accessed": "2026-12-17",
+    "locator": "Part 1 Physical Layer Simplified Specification · Version 9.00 · Aug. 22, 2022 条目；确认 9.00 版本与发布日期",
+    "rights": "SD Card Association 站点公开归档；只引用链接与版本信息，不复制正文"
+  },
+  {
+    "id": "linux-mmc-r1",
+    "title": "Linux kernel · include/linux/mmc/mmc.h（原生 SD R1 状态位定义）",
+    "url": "https://github.com/torvalds/linux/blob/c0a3e080f9294117a7d510a4f01a0b7c6dbcadae/include/linux/mmc/mmc.h",
+    "revision": "Linux commit c0a3e080f9294117a7d510a4f01a0b7c6dbcadae",
+    "accessed": "2026-12-17",
+    "locator": "注释 “MMC status in R1, for native mode (SPI bits are different)”；R1_READY_FOR_DATA = (1 << 8)，R1_CURRENT_STATE(x) = ((x & 0x1E00) >> 9)，R1_STATE_TRAN = 4",
+    "rights": "Linux kernel 源代码；GPL-2.0（本台账只引用链接与少量事实，不复制代码）"
   }
 ]

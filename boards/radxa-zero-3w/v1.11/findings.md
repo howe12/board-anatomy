@@ -2,13 +2,15 @@
 
 > 任务：[docs/T01.md](../../../docs/T01.md)　取证日期：2026-12-17（Asia/Hong_Kong）　范围：**Radxa ZERO 3W V1.11**，不采 ZERO 3E 资料。
 > 本轮只交资料台账、定位依据与教学样例；没有安装前端依赖，没有做前端或 3D 模型。
+>
+> 评审修订 r1（2026-12-17）：按 PR #1 的两轮评审，修正 §6/§7 的 R1、FIFO 与复位表述，修订 J6 连接/卡检测/去耦说明，明确几何边界和 B 面板“投影而非从背面观看”，并增加 `validate.mjs` 的核心断言与 `negative-cases.mjs` 回归测试；定位图同步移除易误认的 Pin 1 标记。
 
-产物：[sources.json](sources.json) · [inventory.json](inventory.json) · 自绘示意图 [locator-map.svg](locator-map.svg) / [locator-map.png](locator-map.png) · 自检 [validate.mjs](validate.mjs)
+产物：[sources.json](sources.json) · [inventory.json](inventory.json) · 自绘示意图 [locator-map.svg](locator-map.svg) / [locator-map.png](locator-map.png) · 自检 [validate.mjs](validate.mjs) / [negative-cases.mjs](negative-cases.mjs)
 
 ## 1. 结论
 
 - 基准版本选 **ZERO 3W V1.11**。官方[资源下载汇总](https://docs.radxa.com/zero/zero3/download)的“Radxa ZERO 3W V1.11 量产版本”区同时列出 2D DXF、3D STEP、V1.11 原理图和 V1.11 位号图；只用这一组文件定本台账的 V1.11 几何与器件。
-- 三处核心器件的位号、面和坐标已交叉核实：**U1 = RK3566（top）；U10 = LPDDR4 系列（top）；J6 = microSD 卡槽（bottom）**。U1、U10 的 Pin 1 有图面标记；J6 的 Pin 1 朝向仍是 unknown（见 §7）。
+- 三处核心器件的位号、面和坐标已交叉核实：**U1 = RK3566（top）；U10 = LPDDR4 系列（top）；J6 = microSD 卡槽（bottom）**。U1、U10 的 Pin 1 有图面标记；J6 的 Pin 1 朝向仍是 unknown（见 §3.3）。
 - 正背面以位号图命名：含 U1/U10/排母的 **top 面叫正面**，含 J6/U24/J7/Y3 的 **bottom 面叫背面**。bottom SMB 是从底面观看的镜像图，本台账已把它**镜像回正面坐标系**（§3）。
 - **不要把 V1.12 或 ZERO 3E 混进来**：V1.12 原理图 p.19 把 U19 改为 BL-M8800DS2（AIC8800 版）并把 Y3 等标为 NC；V1.11 p.19 是 AP6212 + 26 MHz Y3。产品简介是文档修订 1.12（2026-09-20），不是 PCB 版次。
 - 主要缺口：LPDDR4 与晶振的具体料号 unknown；官方没有给制造公差；STEP 未声明再分发许可且零部件没有按位号拆分；V1.12 原理图 p.4 的 strap 值与版本变更页冲突（§2.3）；J6 的 Pin 1 无法从可读图面直接核实。
@@ -93,7 +95,9 @@
 - 上缘（y≈0.8–5.9 mm）是 **CON1 40-pin 排针**（丝印框 50.8×5.08 mm，x 7.05–57.85；2×20 孔，列距 2.54 mm，两排 y=2.06 / 4.60）。
 - 下缘（y≈26–30 mm）从**左到右**是 **J10 Micro HDMI**（x≈12.45） → **J9 USB-C 2 Host**（x≈41.47） → **J2 USB-C 1 供电+OTG**（x≈54.01）；接口口部朝下缘。
 - U19 无线模块靠左（x≈13.35, y≈13.79），U1 在中央，U10 在 U1 的右上；U19 的天线 1U1/ANT2/J8 在左缘附近。
-- 背面（已镜像到正面系）：**J6** 约 x 51.93–58.24、y 9.88–20.14（靠近右缘）；**U24** 约 x 9.90–22.90、y 9.02–20.51；**J7 摄像头 FPC** 在左缘（x≈3.22, y≈14.97）；**Y3** 在左下（7.99,22.17）。结合官方接口总览图“背面 microSD 开口在顶部”的朝向，J6 的插卡口朝正面系右缘（推断，仅用于方向说明）。
+- 背面（已镜像到正面系）：**J6** 约 x 51.93–58.24、y 9.88–20.14（靠近右缘）；**U24** 约 x 9.90–22.90、y 9.02–20.51；**J7 摄像头 FPC** 在左缘（x≈3.22, y≈14.97）；**Y3** 在左下（7.99,22.17）。J6 的插卡方向尚未核实：官方接口总览图把 microSD 开口画在背面顶部，换算到正面系是“朝右缘”的候选（只算 inferred）；但该总览属于文档修订 1.12 的现售内容，不能当作 V1.11 的机械证据。**T03 前按 inferred/unknown 保留；若未确认，首版只抬起卡槽、用逻辑示意讲卡，不做确定性插拔动画。**
+
+**几何层次边界。** 位号文字中心（`positionMm`）、位号图中的封装/丝印框、真实器件的壳体尺寸是三回事：前者只作教学锚点；J6 的位号图框约 **6.31×10.26 mm**，只是图面框线，不能当作真实 microSD 卡槽的外壳尺寸；U1/U10 的框也只是位号图外框。STEP 的单体整体包围盒 **96.342×69.925×19.528 mm** 含连接器伸出，也不能当作 PCB 尺寸（PCB 尺寸一律取 §3.4 的 DXF OUTLINE）。未核实的真实壳体尺寸、型号与制造公差保留 unknown，不渲染成真实事实。
 
 ## 4. 三处核心器件：定位图页、原理图页、交叉核验
 
@@ -101,9 +105,23 @@
 | --- | --- | --- | --- |
 | **U1 RK3566** | top SMB p.1：U1 标签中心 **(28.25,17.30)**；封装框 21.01–35.41 × 9.56–25.06，框中心 28.21,17.31；Pin1 文字中心约 35.25,9.52（右上） | V1.11 **p.8** DDR PHY、**p.13** SDMMC0/eMMC、**p.14** LPDDR4、**p.16** microSD；p.17/18/19/20/21 分别是 USB/HDMI/WiFi/GPIO/电源 | 通过：U1 只出现在 top 位号图；p.3 框图把它们都连向 RK3566；p.13/14/16 的 U1 子符号（U1I/J、U1F 等）携带同名网络；封装框中心与标签锚点 <0.1 mm |
 | **U10 LPDDR4** | top SMB p.1：U10 标签中心 **(42.94,14.43)**；封装框 37.94–47.94 × 6.88–21.89，框中心 42.94,14.39；Pin1 文字中心约 35.91,6.51（左上） | V1.11 **p.14**（LPDDR4X_1X32bit / LPDDR4_200P，U10A/U10B）；**p.8** 是 U1F DDR PHY；p.3 框图写 LPDDR4 | 通过：U10 只出现在 top 位号图；p.8 与 p.14 的 LPDDR4_* 网络同名对应；与 U1 的 DDR PHY 相接。**具体颗粒/容量 unknown**；p.14 页名与符号的代际措辞冲突（§2.3） |
-| **J6 microSD 卡槽** | bottom SMB p.1：从底面看标签中心 (64.54,78.45) pt → 镜像到正面系 **(54.95,14.98)**；外形框（已镜像）x 51.93–58.24、y 9.88–20.14，中心 55.08,15.01 | V1.11 **p.16**（MicroSD Card：J6=TFP09-2-12B）；SoC 侧 **p.13**（SDMMC0_*）；p.3 框图写 SDMMC0 x 4bit → Micro TF Card | 通过：只有 bottom 位号图有 J6；p.13 的 U1 侧与 p.16 的 J6 侧 8 条信号 + CD 网络同名；p.16 明确 1–9 脚连接。**J6 Pin1 朝向 unknown** |
+| **J6 microSD 卡槽** | bottom SMB p.1：从底面看标签中心 (64.54,78.45) pt → 镜像到正面系 **(54.95,14.98)**；图面外形框（已镜像）x 51.93–58.24、y 9.88–20.14（约 6.31×10.26 mm，**仅图框**），中心 55.08,15.01 | V1.11 **p.16**（MicroSD Card：J6=TFP09-2-12B）；SoC 侧 **p.13**（SDMMC0 的 DAT0–D3、CMD、CLK）；**p.6**（SDMMC0_DET_L 网络 / SDMMC0_DET 引脚功能）；p.3 框图写 SDMMC0 x 4bit → Micro TF Card | 通过：只有 bottom 位号图有 J6；p.13 与 p.16 的 DAT0–D3、CMD、CLK 六条总线信号同名相接；VDD/VSS 是供电与地，卡检测走独立的 Q3 电路 → SDMMC0_DET_L。**J6 Pin1 朝向 unknown** |
 
-J6 在 p.16 的网络：pin1 `DATA2→SDMMC0_D2`、pin2 `CD/DATA3→SDMMC0_D3`、pin3 `CMD→SDMMC0_CMD`、pin4 `VDD←VCC3V3_SYS`（经 R90723 0R、C227 100nF）、pin5 `CLK→SDMMC0_CLK`、pin6 `VSS→GND`、pin7 `DAT0→SDMMC0_D0`、pin8 `DAT1→SDMMC0_D1`、pin9 `CD→SDMMC0_DET`（经 Q3 MMBT3904 等）。亮度有限的位号图不改变这些连接判断——连接由原理图网络给出，位置由位号图给出。
+J6 在 p.16 的静态引脚映射（**无向连接表**；不把原理图箭头当信号方向）：
+
+| J6 pin | 元件脚名 | 板级连接 |
+| --- | --- | --- |
+| 1 | DATA2 | SDMMC0_D2 |
+| 2 | CD/DATA3 | SDMMC0_D3 |
+| 3 | CMD | SDMMC0_CMD |
+| 4 | VDD | VCC3V3_SYS（经 R90723 0R；C227 100nF 并联在该节点到 GND 作去耦，**不在供电串联路径**） |
+| 5 | CLK | SDMMC0_CLK |
+| 6 | VSS | GND |
+| 7 | DAT0 | SDMMC0_D0 |
+| 8 | DAT1 | SDMMC0_D1 |
+| 9 | CD | 卡检测电路（R137/R138 等、Q3 MMBT3904M）→ 板级网络 **SDMMC0_DET_L** |
+
+p.13/16 对应的是 **DAT0–D3、CMD、CLK 共 6 条总线信号**；VDD/VSS 是供电与地；卡检测由另一路电路完成。板级网络名是 **SDMMC0_DET_L**（p.16、p.6），p.6 上的 **SDMMC0_DET** 是 U1 的引脚功能名，两者要区分。静态连接表只写“相连”；方向只在 §7 的读取示例里标注（主控驱动 CLK 与 CMD，卡经 CMD 回响应，读数据时卡经 DAT 返回）。分辨率有限的位号图不改变这些连接判断——连接由原理图网络给出，位置由位号图给出。
 
 ## 5. 逐项核对摘要（细节与逐条出处见 inventory.json）
 
@@ -139,7 +157,7 @@ J6 在 p.16 的网络：pin1 `DATA2→SDMMC0_D2`、pin2 `CD/DATA3→SDMMC0_D3`�
 | 用途 | 作为 CPU 的**主存**：正在运行的内核/程序、栈与堆、页缓存、图形缓冲等装在这里；CPU 要执行代码，通常先把代码从 microSD/eMMC 读进内存。 | p.8 U1F DDR PHY 与 p.14 的 LPDDR4_* 网络；p.3 框图 LPDDR4 与 RK3566 双向箭头；这是通用计算机结构说明，不是实测 |
 | 读写对象 | **RK3566（CPU/DMA/GPU 等）通过 DDR 控制器 + PHY 读写 U10**；不是“CPU 直接读 microSD”。U10 只挂在这条内存总线上。 | p.8 是 U1F DDR PHY；p.14 是 U10A/U10B 及 LPDDR4_* 引脚；未获取布线证据，不描述实际 PCB 走线形状 |
 | 缺失影响 | 无法启动或运行：SoC 没有可寻址主存，固件/OS 无处加载。microSD 或 U24 eMMC 是块存储，**不能替代 RAM**。这是由“唯一内存 = U10”的结构做的推断。 | p.3、p.8、p.14、p.16；没有官方句子直接说“拔掉 U10 会怎样”，故标为 inferred |
-| 断电后果 | **易失**：断电/复位后普通 DRAM 内容丢失（DRAM 需持续刷新）。microSD 卡与 eMMC 内的非易失内容仍在；下次启动要重新从它们加载。已写回存储介质的内容才是持久的。 | 通用 DRAM 原理（本题未从 Radxa 文档取得“断电内容”原文）；系统和 `free -h` 的查看方法见 Radxa FAQ Q10 |
+| 断电后果 | **易失**：断电后普通 DRAM 的内容丢失（DRAM 需持续刷新）；**复位不保证物理清零**，不能把复位当作安全擦除。microSD 卡与 eMMC 内的非易失内容仍在；只有已经写回存储介质的内容才可预期持久保存，下次启动要重新从它们加载。 | 通用 DRAM 原理（本题未从 Radxa 文档取得“断电内容”原文）；系统和 `free -h` 的查看方法见 Radxa FAQ Q10 |
 | 资料出处 | V1.11：p.3 框图、p.8 U1F DDR PHY、p.14 U10A/U10B；top SMB p.1；产品简介印刷 p.3（PDF p.4）§3.1 写 LPDDR4 1/2/4/8GB 选项；FAQ Q10 的 `free -h` 只说明如何查看系统内存，不提供型号 | sources：`sch-v111-p03`, `sch-v111-p08`, `sch-v111-p14`, `top-smb-v111`, `brief-1.12`, `docs-faq` |
 
 一句话回答“为什么卡里已经有系统，还需要 RAM”：**microSD/eMMC 负责把字节长期放在那里；RAM 是 CPU 把要用的一小段搬到身边、以随机访问方式运行的地方。前者断电还在，后者断电就空。**
@@ -148,37 +166,50 @@ J6 在 p.16 的网络：pin1 `DATA2→SDMMC0_D2`、pin2 `CD/DATA3→SDMMC0_D3`�
 
 > 本任务**没有连接实板、没有插卡**；下面是一次 Linux/协议层读取的**示意轨迹**。设备节点名不固定，`mmcblkX` 只是占位；任何字节内容都应以真卡实际读到的为准，这里不伪填。
 
+### 7.1 基础视图：程序请求 → 卡返回数据
+
 1. **先定位卡**：官方 FAQ Q10 建议用 `lsblk` 查看存储设备；Q3 说 microSD 是 ZERO 3 的主要启动方式（eMMC 需要额外模块、USB 存储也可启动）。设备名会因是否带 eMMC、启动顺序而变，不能只看名字猜（**卡槽 / 卡 / 节点是三件事**）。
-2. **程序发出的逻辑请求**（示意命令，不照抄节点）：
+2. **程序发出逻辑读请求**（下面是演示命令，不照抄节点，也不保证实际驱动走这条精确路径）：
 
    ```sh
    sudo dd if=/dev/mmcblkX bs=512 count=1 iflag=direct status=none | od -An -tx1 -N16
    ```
 
    请求含义：从用户指定的 microSD 块设备读 **LBA 0 起 1 个 512 字节块**（`bs=512 count=1`；`iflag=direct` 表示绕过页缓存，直接把这次读取交给块层/设备）。
-3. **RK3566 的 SDMMC0 主机控制器发出卡命令**（SD Physical Layer Simplified Spec v9.00 的 CMD17）：`CMD17 (READ_SINGLE_BLOCK)`，参数为块地址（例如 LBA 0 → 32 位地址 `0x00000000`）；R1 响应后，卡在 DAT 线上返回数据块。
-4. **数据返回**（示意，不是本机实测）：
+3. **卡把数据送回来**：主控在 CLK 上给时钟、在 CMD 上发命令；卡在 CMD 上回响应，读数据时在 DAT 线上返回数据块。请求由主控发起，**数据由插在 J6 里的那张卡返回**。
 
    ```text
-   请求： READ_SINGLE_BLOCK，LBA 0，512 B
-   返回： R1（状态；示意值 0x00 = 就绪）
-          DATA[0..511]  ← 由插入 J6 的那张卡的实际内容决定；本任务不伪造
-          CRC/状态尾    ← 由卡和协议计算
+   请求：读 microSD 的 LBA 0 起 1 个 512 字节块
+   返回：卡状态响应 → DATA[0..511]（内容由卡决定）＋ CRC/尾部
    ```
 
-   `od -An -tx1 -N16` 只是让教学样例能看到返回块的前 16 字节；它来自**卡**的 LBA 0，不是卡槽，也不是从 U10 里“读卡”。读到的 512 B 会先落在 U1/RAM 的缓冲区，再由内核/程序使用；这正是内存卡与存储卡分工的连接点。
+   `od -An -tx1 -N16` 只是让教学样例能看到返回块的前 16 字节；它来自**卡**的 LBA 0，不是卡槽，也不是从 U10 里“读卡”。读到的 512 B 经控制器进入 U1/RAM 的缓冲，再由内核/程序使用；这正是内存与存储分工的连接点。
 
-### 7.1 谁是谁：卡槽 ≠ 卡 ≠ 控制器
+### 7.2 进阶视图：CMD17、R1 与假设
 
-| 对象 | 在板上？ | 这次读取中的角色 | 有没有数据 |
+- **协议假设**：SDHC/SDXC 卡、已初始化并处于可传输状态、请求的是单个 512 字节块。SDHC/SDXC 的块长固定为 512 字节；SDSC 的块长可由 CMD16 设定，不在本示例的默认范围内。
+- 按 SD Physical Layer Simplified Specification v9.00（版本见 `sd-spec-archive`），协议层把单块读命令叫 `CMD17 (READ_SINGLE_BLOCK)`（`sd-spec-9.00`）。主机发 `CMD17` + 块地址（如 LBA 0 → 32 位地址 `0x00000000`），卡回 **R1 卡状态响应**，再返回数据块。
+- **R1 不能写成“0x00 = 就绪”**。按 Linux `include/linux/mmc/mmc.h`（`linux-mmc-r1`；其注释说明 native mode 与 SPI 的 R1 位不同）：`R1_READY_FOR_DATA = 1 << 8`（bit 8），`R1_CURRENT_STATE(x) = ((x & 0x1E00) >> 9)`（bits 12:9，`R1_STATE_TRAN = 4` 等）；判断状态要结合 CURRENT_STATE 与 READY_FOR_DATA。本台账不填任何虚构的 R1 位值。
+- `dd` 只是用户态演示，**不保证实际驱动发出 CMD17**（Linux 可能因多块/合并 IO 等使用 CMD18 或走别的路径）。这里只说明一次单块读在概念上的请求与返回。
+
+```text
+请求： READ_SINGLE_BLOCK，LBA 0，512 B（SDHC/SDXC、已初始化、单块假设）
+返回： R1 卡状态响应（此处不伪填位值）
+       DATA[0..511] ← 由插入 J6 的那张卡的实际内容决定；本任务不伪造
+       CRC/状态尾  ← 由卡与协议给出
+```
+
+### 7.3 谁是谁：卡槽 ≠ 卡 ≠ 控制器
+
+| 对象 | 在板上？ | 这次读取中的角色 | 存储/保存的边界 |
 | --- | --- | --- | --- |
-| **U1 内 SDMMC0 主机控制器** | 是，**片内**功能（U1，top） | 发出 CMD17、给 CLK、采样 DAT，驱动一次块读取 | 不存数据；只发命令/收数据 |
-| **J6 卡槽（TFP09-2-12B）** | 是，**板载 bottom**，位号 J6；fitted | 机械与电气连接：把 CLK/CMD/DAT0–3 从 SoC 接到卡；pin9 CD 经 Q3 变成 SDMMC0_DET | **不存数据**；没有卡时没有 DATA 返回（卡检测会告诉系统“未插卡”） |
-| **microSD 卡** | 否，**外接、可移除**；没有固定位置 | 真正的存储介质；接收 CMD17 后把 LBA 0 的 512 B 返回来 | **数据在卡上** |
+| **U1 内 SDMMC0 主机控制器** | 是，**片内**功能（U1，top） | 发起读请求；在 CLK 上给时钟；在 CMD 上发命令并读响应；读数据时采样 DAT。传输中可有暂存 FIFO/缓冲 | **不负责持久保存**：FIFO/缓冲只是暂存，不是存储介质 |
+| **J6 卡槽（TFP09-2-12B）** | 是，**板载 bottom**，位号 J6；fitted | 机械与电气连接：把 CLK、CMD、DAT0–3 接到卡；pin9 CD 走独立检测电路（Q3 等）→ 板级网络 SDMMC0_DET_L | **不存数据**；没有卡时没有 DATA 返回（卡检测电路报告未插卡） |
+| **microSD 卡** | 否，**外接、可移除**；没有固定位置 | 真正的存储介质；接收寻址到它的单块读命令后，在 CMD 上回响应，读数据时在 DAT 上返回 LBA 0 的 512 B | **数据在卡上**；断电后仍保留 |
 | U24 eMMC（可选） | 是，bottom；optional | 另一块板载存储，不是这次“microSD 读取”的对象 | 不能与卡槽/卡混淆 |
-| U10 LPDDR4 | 是，top | 存放运行时的缓冲；不是这次读取的“源设备” | 断电丢失；与卡的持久内容不同 |
+| U10 LPDDR4 | 是，top | 运行时数据/缓冲所在（经 SoC 的内存接口访问），不是这次读取的“源设备” | 断电丢失；与卡的持久内容不同 |
 
-出处：J6 与 SDMMC0 的连接见 V1.11 p.16 + p.13 + p.3；启动/设备查看见 FAQ Q3/Q10；CMD17、R1 和 512 字节块见 `sd-spec-9.00` 的 `READ_SINGLE_BLOCK` 描述。示意图中 `0x00` 只是 R1 的**示意值**，没有做任何实测。
+出处：J6 与 SDMMC0 的连接见 V1.11 p.16 + p.13 + p.6 + p.3；启动/设备查看见 FAQ Q3/Q10；`CMD17`、R1 与 512 字节数据块见 `sd-spec-9.00` 与 `sd-spec-archive`；native SD 的 R1 状态位定义见 `linux-mmc-r1`。本示例不填 R1 位值或数据字节，未做实测。
 
 ## 8. 简化定位示意
 
@@ -186,38 +217,61 @@ J6 在 p.16 的网络：pin1 `DATA2→SDMMC0_D2`、pin2 `CD/DATA3→SDMMC0_D3`�
 
 ![自绘的 ZERO 3W V1.11 正/背面简化定位示意](locator-map.png)
 
-图中 A 面板是正面（top SMB），B 面板是**已经镜像换算到正面系**的背面（bottom SMB）；两面板共用左上原点、x→右、y→下。只画了关键器件的封装框/锚点，完整 24 条在 [inventory.json](inventory.json)。核心锚点：**U1 (28.25,17.30) · U10 (42.94,14.43) · J6 (54.95,14.98) · U24 (16.36,14.79)**。图中也复述了尺寸差、版本冲突与未决项。
+图中 A 面板是正面（top SMB）。**B 面板不是从背面观看的视图**：它把 bottom SMB 的背面器件按 §3.1 的 x 镜像**一次性**投影到正面坐标系的俯视图；两面板共用左上原点、x→右、y→下。B 面板不能再重复镜像；若要直接从背面看，应使用 `x_背 = 65.0145 − x_正` 还原。只画了关键器件的封装框/锚点，完整 24 条在 [inventory.json](inventory.json)。核心锚点：**U1 (28.25,17.30) · U10 (42.94,14.43) · J6 (54.95,14.98) · U24 (16.36,14.79)**。图中也复述了尺寸差、版本冲突与未决项；为避免与 CON1 边框混淆，示意图不再画 Pin 1 标记，Pin 1 证据见 §3.3 与 inventory 的 note。
 
 ## 9. 未解决问题 / 缺证（不阻塞本轮，但不能假装已核）
 
-1. **V1.12 strap 冲突**：版本变更页说 V1.12 改了 R27/R28/R29/R30/R90728，但官方 V1.12 原理图 p.04 仍显示旧值。需要 Radxa 明确哪个文件对应 2023-12 的 V1.12。
-2. **J6 物理 Pin 1 朝向 unknown**；CON1 的 Pin 1 只有 DXF 箭头 + 网络交叉的 **inferred**（没有文字 `1`）。U1/U10 的 Pin 1 为 verified。
+1. **V1.12 strap 冲突（只记录，不阻塞 V1.11）**：版本变更页说 V1.12 改了 R27/R28/R29/R30/R90728，但官方 V1.12 原理图 p.04 仍显示旧值。评审已决定到支持 V1.12 时再核实，本阶段不联系厂商、不拿它改 V1.11。
+2. **J6 物理 Pin 1 朝向 unknown（评审已接受）**；CON1 的 Pin 1 只有 DXF 箭头 + 网络交叉的 **inferred**（没有文字 `1`）。U1/U10 的 Pin 1 为 verified。首版不展示引脚级方向，也不提供接线操作指导。**J6 插卡方向仍按 inferred/unknown 保留，待 T03 对照同版机械资料或实物；确认前首版仅抬起卡槽、用逻辑示意讲卡，不做确定性插拔动画。**
 3. **RAM 具体料号/容量** unknown：p.14 只有 LPDDR4_200P 符号；LPDDR4 vs LPDDR4X 有文字冲突；产品简介只给 1/2/4/8GB 的 SKU 范围。
 4. **时钟/晶振的具体厂家料号** unknown（只知 Y1=24 MHz、Y6=32.768 kHz、Y3=26 MHz_12PF）；eMMC 8GB 以外的 V1.11 容量料号 unknown。
 5. **制造公差**（外形、孔直径、位置）未给；只能报告 CAD 间 0.0145 mm / 0.02 mm 的差，不能当规格。
 6. **STEP 许可未确认**，且是单 `PRODUCT`、21 个无名实体、无逐位号拆分 → 不分发 STEP 原件，不给它当定位依据；未来如需要 3D，按 [ARCHITECTURE](../../../docs/ARCHITECTURE.md) 用自建几何，先查许可。
 7. **无实板验证**：本次未接实物，也未用真实 microSD 读取日志；microSD 读取是协议级教学示意，不是实测。用户实板 PCB 版次仍未确认——本台账只代表 V1.11 文档，不代表任意在售板。
 8. 官方接口总览图和 Product Brief 是文档修订 1.12 的现售内容；本台账只把它们用于正背面/公称尺寸/通用接口说明，精确位置与功能以 V1.11 文件为准。
+9. **后续阶段（本轮未执行）**：T02 的数据层需提供结构化 `boardFrame`（公称尺寸、坐标基准、来源、正背变换、坐标精度；未知保留 null/unknown），不要把板名或 24 个 ID 固化成引擎分支；J6 的插卡方向和真实外壳尺寸等未核实项留到 T03 或后续补证。本 T01 目录只保留板专用校验器，不承担 T02 的通用 schema/引擎。
 
 ## 10. 自测（执行记录）
 
-在仓库根目录运行：
+在仓库根目录、Node v24.16.0 下运行：
 
 ```sh
 node boards/radxa-zero-3w/v1.11/validate.mjs
+node boards/radxa-zero-3w/v1.11/negative-cases.mjs
 ```
 
-实际输出：
+正向校验（退出码 0）实际输出：
 
 ```text
-PASS json: sources.json (29 items) and inventory.json (24 items) parsed
-PASS source ids: 29 unique, required fields present
+PASS json: sources.json (31 items) and inventory.json (24 items) parsed
+PASS source ids: 31 unique, required fields present
 PASS module ids: 24 unique, required fields present
-PASS source references: 98 refs, all resolve to sources.json
+PASS source references: 99 refs, all resolve to sources.json
 PASS positions: 21 inside 0..65.001648 x 0..30.005528 mm; 3 null (external/decoupling groups)
-PASS core positions: rk3566, lpddr4, microsd-slot (non-null, >=2 sources each)
+PASS core positions + identity: rk3566=U1/top, lpddr4=U10/top, microsd-slot=J6/bottom (non-null, matching placement + V1.11 schematic)
 PASS coverage: 24/24 required ids present
 T01 validation: PASS (0 errors)
 ```
 
-自检内容包括：JSON 可解析；每个 source 的必需字段和 ID 唯一；每个 inventory 的必需字段、ID 唯一、引用存在；非空坐标在 DXF 板框内；三处核心项有非空坐标、至少两个来源；24 类要求的覆盖 id 均在。未运行前端构建/浏览器测试：本轮没有前端产物可测，也不应装前端依赖。
+负向回归（退出码 0 表示 7 个被故意改坏的数据副本全部被校验器拒绝；每个副本的校验器退出码为 1）实际输出：
+
+```text
+PASS baseline validator: exit 0
+PASS negative duplicate-sourceIds: exit 1; expected nonzero with "duplicate sourceId"
+  FAIL item microsd-slot: duplicate sourceId sch-v111-p16
+PASS negative core-wrong-side: exit 1; expected nonzero with "side must be top"
+  FAIL core rk3566: side must be top (got bottom)
+PASS negative core-wrong-refdes: exit 1; expected nonzero with "refdes must be U10"
+  FAIL core lpddr4: refdes must be U10 (got J6)
+PASS negative position-out-of-board: exit 1; expected nonzero with "is outside"
+  FAIL item lpddr4: position (100, 30) is outside 65.001648 x 30.005528 mm
+PASS negative missing-source-reference: exit 1; expected nonzero with "unknown sourceId sch-v111-does-not-exist"
+  FAIL item microsd-slot: unknown sourceId sch-v111-does-not-exist
+PASS negative core-missing-placement-source: exit 1; expected nonzero with "missing bottom-side placement source bottom-smb-v111"
+  FAIL core microsd-slot: missing bottom-side placement source bottom-smb-v111
+PASS negative core-missing-v111-schematic-source: exit 1; expected nonzero with "missing a V1.11 schematic source"
+  FAIL core microsd-slot: missing a V1.11 schematic source
+T01 negative cases: PASS (7/7 rejected; baseline exit 0)
+```
+
+自检内容包括：JSON 可解析；每个 source 的必需字段和 ID 唯一；每个 inventory 的必需字段、ID 唯一；`sourceIds` 非空且**同一模块内不可重复同一来源**；每个引用可解析；非空坐标在 DXF 板框内；三处核心项满足 refdes/side（U1/top、U10/top、J6/bottom）、包含对应板面的定位图来源与 V1.11 原理图来源、非空坐标且 `verified`；24 类要求的覆盖 id 均在。负例脚本在系统临时目录为每个用例创建独立副本（原始数据不被修改），分别复现重复 sourceId、核心换面、核心错位号、越界坐标、未知来源、缺板面定位图、缺 V1.11 原理图七种错误。通用 schema/validator 与 boardFrame 留 T02，本目录的校验器是 V1.11 板专用。未运行前端构建/浏览器测试：本轮没有前端产物可测，也不应装前端依赖。
