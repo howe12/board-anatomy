@@ -1,0 +1,38 @@
+[
+  {
+    "id": "alpha",
+    "name": "Alpha 芯片",
+    "kind": "chip",
+    "refdes": "A1",
+    "side": "top",
+    "part": "fixture-alpha",
+    "population": "fitted",
+    "positionMm": {
+      "x": 4,
+      "y": 5
+    },
+    "sourceIds": [
+      "fixture-note"
+    ],
+    "status": "inferred",
+    "note": "Fixture alpha, not a real component."
+  },
+  {
+    "id": "beta",
+    "name": "Beta 芯片",
+    "kind": "chip",
+    "refdes": "B1",
+    "side": "bottom",
+    "part": "fixture-beta",
+    "population": "fitted",
+    "positionMm": {
+      "x": 15,
+      "y": 5
+    },
+    "sourceIds": [
+      "fixture-note"
+    ],
+    "status": "inferred",
+    "note": "Fixture beta, not a real component."
+  }
+]

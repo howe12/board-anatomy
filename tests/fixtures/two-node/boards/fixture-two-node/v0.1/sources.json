@@ -1,0 +1,11 @@
+[
+  {
+    "id": "fixture-note",
+    "title": "Test fixture note (fictional, no hardware claim)",
+    "url": "https://example.invalid/fixture",
+    "revision": "fixture v0.1",
+    "accessed": "2026-12-17",
+    "locator": "fixture note §1",
+    "rights": "Test-only; no real hardware data."
+  }
+]

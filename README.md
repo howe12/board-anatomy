@@ -2,16 +2,68 @@
 
 **为什么板上已经有存储，还需要一颗内存？** 从 Radxa ZERO 3W 开始，点击板上的器件，拆开看它的位置，再跟着一次程序加载，看数据经过谁、谁在发命令、谁负责供电。
 
-当前处于设计阶段。仓库提供实施计划，尚无可运行站点。默认中文，保留芯片丝印和英文缩写。设计目标是教学演示，所有动态路径均标注示意。
+T02 已把第一张可交互的二维学习页做出来：Radxa ZERO 3W V1.11 文档版，正面/背面定位、模块目录、U1/U10/J6 教学卡、依据台账、eMMC 选装配置和五步首课。T03 的三维转动、拆解/回装仍待实现，T04 的连续时间轴、断电练习与测验尚未进入；本仓库不部署、不操作真机。
 
-## 开始工作
+## 本地运行
 
-- 执行者先读 [AGENTS.md](AGENTS.md)，再做 [T01 板卡核验](docs/T01.md)。第一轮不用读完整仓库。
-- [T02 二维学习页任务书与首屏设计稿](docs/T02.md) 包含交互细节、测试要求和验收截图清单。T01 合并后执行。
-- [交互与课程](docs/EXPERIENCE.md) 规定每次点击后学习者能看到什么。
-- [技术设计](docs/ARCHITECTURE.md) 规定多板数据、模型和课程如何关联。
-- [交付计划](docs/ROADMAP.md) 列出每个 PR 的范围、依赖与验收方式。
+需要 Node.js 24 与 npm（版本锁定在 `package.json` / `package-lock.json`）。首次安装：
 
-首个教学参考版暂选 ZERO 3W V1.11。用户实板版本尚未确认。MicroDuck 作为后续应用案例，单独加载。每块板都应能在无需连接实物的情况下学习。
+```sh
+npm ci
+```
 
-**首个可试玩目标**　能旋转和翻面，点开 SoC、内存与卡槽，在时间轴上来回查看一次读取，最后回答断电后哪些内容还能保留。
+开发服务器（站点固定使用 `/board-anatomy/` 基础路径）：
+
+```sh
+npm run dev
+# 打开 http://localhost:5173/board-anatomy/
+```
+
+生产构建与本地预览：
+
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1
+# 打开 http://127.0.0.1:4173/board-anatomy/
+# 在此路径刷新页面、复制带 hash 的链接可恢复板面、选中项、配置与首课步骤
+```
+
+构建会把 `boards/` 原样复制到 `dist/boards/`，页面运行时从同一子路径读取 JSON 与数据生成的 SVG；`dist/` 不提交。`npm run build` 前会重跑数据校验与类型检查。
+
+## 检查与测试
+
+```sh
+npm run check                         # tsc --noEmit + 台账/边/课程结构校验
+npm test                              # Vitest：数据、镜像、状态、选装过滤、两节点测试板
+npm run build                         # 生产构建（带基础路径）
+node boards/radxa-zero-3w/v1.11/validate.mjs          # T01 正向校验，保留
+node boards/radxa-zero-3w/v1.11/negative-cases.mjs    # T01 7 个负例，保留
+```
+
+浏览器冒烟与截图需要系统 Microsoft Edge（通过 `playwright-core` 使用，不额外下载浏览器）以及一个已启动的 `npm run preview`：
+
+```sh
+# 另一个终端里
+npm run preview -- --host 127.0.0.1
+npm run test:e2e                      # 桌面/手机交互、键盘、子路径刷新
+npm run screenshots                   # 重拍 docs/screenshots/ 里的验收截图
+```
+
+可用 `PREVIEW_URL` 覆盖预览地址，用 `EDGE_PATH` 指定 Edge 可执行文件。浏览器检查与截图是本地自测，不在 CI 中跑；CI 执行安装、检查、单测、构建与 T01 两个校验。
+
+## 数据与实现边界
+
+- `boards/index.json` 注册板型、版本、配置和 `boardFrame`；每版的 `inventory.json`、`sources.json` 来自 T01。`scene.json`、`edges.json`、`lessons.json`、`knowledge.json` 是 T02 的场景、首课连线、步骤和教学卡。页面与图共用台账 ID，无板名分支。
+- `boardFrame.width = 65.014476 mm` 是 T01 位号图的同一基准 W：背视只对显示层做一次 `x′ = W − x`。公称 65×30 mm 与 DXF 外框 65.001648×30.005528 mm 的差记录在数据与测试中。
+- 坐标、器件存在性和型号以台账为准；外形、颜色、圆角、器件大小和卡槽绘形是自绘教学示意，不是结构尺寸或实测回执。U10 的具体颗粒型号、J6 的插卡方向仍为 unknown。
+- 外接 microSD 卡没有板载坐标，只在“全部模块”里作为目录说明出现；不会画进板图。`emmc-optional`（U24）随“板载 eMMC”配置出现/消失，取消时选中状态回到 U10。外接卡不计作板载芯片。
+- 首课固定前提是卡已初始化且所需内容尚未缓存；它是简化的按需分段读取，不含连续时间轴、断电练习或测验。连线只存在数据与文案里，路径均为逻辑示意，没有声称实际布线或耗时。T02 不渲染三维、不做回装动画。
+- 独立的两节点测试板在 `tests/fixtures/two-node/`，只供校验器和渲染器证明无板名依赖，不在 `boards/index.json` 或构建产物目录中。
+- 其他器件未编写三核心之外的完整教学卡：选中时展示 T01 台账已知字段和说明，完整见各自 `sourceIds` 的依据弹层。来源链接指向外部官方或规范页面，离线时无法打开。
+
+## 参考
+
+- [执行约定](AGENTS.md) · [T02 任务书与设计稿](docs/T02.md) · [T02 实现验证记录](docs/T02-verification.md)
+- [交互设计](docs/EXPERIENCE.md) · [多板架构](docs/ARCHITECTURE.md) · [交付计划](docs/ROADMAP.md)
+
+首个教学参考版暂选 ZERO 3W V1.11。用户实板版本尚未确认。MicroDuck 作为后续应用案例，单独加载。

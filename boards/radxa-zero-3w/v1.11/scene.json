@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 1,
+  "boardId": "radxa-zero-3w",
+  "revisionId": "v1.11",
+  "nodes": [
+    {
+      "id": "rk3566",
+      "primary": true,
+      "order": 1,
+      "geometry": {
+        "kind": "chip",
+        "x": 21.007,
+        "y": 9.555,
+        "width": 14.4,
+        "height": 15.5,
+        "radius": 0.6,
+        "label": "RK3566",
+        "sublabel": "U1 / SoC"
+      },
+      "catalogLabel": "主控芯片",
+      "callout": {
+        "text": "U1  主控芯片",
+        "anchor": [
+          28.2,
+          9.56
+        ],
+        "x": 23.8,
+        "y": -3.15,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "lpddr4",
+      "primary": true,
+      "order": 2,
+      "geometry": {
+        "kind": "chip",
+        "x": 37.939,
+        "y": 6.884,
+        "width": 10.0,
+        "height": 15.001,
+        "radius": 0.5,
+        "label": "RAM",
+        "sublabel": "U10"
+      },
+      "catalogLabel": "运行内存",
+      "callout": {
+        "text": "U10  运行内存",
+        "anchor": [
+          42.94,
+          6.884
+        ],
+        "x": 44.6,
+        "y": -3.15,
+        "align": "start"
+      }
+    },
+    {
+      "id": "microsd-slot",
+      "primary": true,
+      "order": 3,
+      "geometry": {
+        "kind": "slot",
+        "x": 51.927,
+        "y": 9.878,
+        "width": 6.315,
+        "height": 10.266,
+        "radius": 0.5,
+        "label": "microSD",
+        "sublabel": "J6"
+      },
+      "catalogLabel": "microSD 卡槽",
+      "callout": {
+        "text": "J6  microSD 卡槽",
+        "anchor": [
+          55.08,
+          9.878
+        ],
+        "x": 55.08,
+        "y": -3.15,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "emmc-optional",
+      "primary": true,
+      "order": 4,
+      "geometry": {
+        "kind": "chip",
+        "x": 9.897,
+        "y": 9.017,
+        "width": 13.0,
+        "height": 11.497,
+        "radius": 0.5,
+        "label": "eMMC",
+        "sublabel": "U24"
+      },
+      "catalogLabel": "板载存储",
+      "callout": {
+        "text": "U24  板载 eMMC",
+        "anchor": [
+          16.4,
+          9.017
+        ],
+        "x": 15.8,
+        "y": -3.15,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "pmic-rk817",
+      "primary": true,
+      "order": 5,
+      "geometry": {
+        "kind": "chip",
+        "x": 54.04,
+        "y": 10.28,
+        "width": 8.8,
+        "height": 8.8,
+        "radius": 0.42,
+        "label": "RK817-5",
+        "sublabel": "U9"
+      },
+      "catalogLabel": "电源管理"
+    },
+    {
+      "id": "wifi-bt-ap6212",
+      "primary": true,
+      "order": 6,
+      "geometry": {
+        "kind": "chip",
+        "x": 7.95,
+        "y": 8.29,
+        "width": 10.8,
+        "height": 11.0,
+        "radius": 0.46,
+        "label": "AP6212",
+        "sublabel": "U19"
+      },
+      "catalogLabel": "无线通信"
+    },
+    {
+      "id": "hdmi-micro",
+      "primary": true,
+      "order": 7,
+      "geometry": {
+        "kind": "connector",
+        "x": 8.55,
+        "y": 24.35,
+        "width": 7.8,
+        "height": 4.5,
+        "radius": 0.36,
+        "label": "HDMI"
+      },
+      "catalogLabel": "显示接口",
+      "callout": {
+        "text": "显示输出",
+        "anchor": [
+          12.45,
+          28.85
+        ],
+        "x": 12.45,
+        "y": 32.0,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "gpio-header",
+      "primary": true,
+      "order": 8,
+      "geometry": {
+        "kind": "region",
+        "x": 7.05,
+        "y": 0.79,
+        "width": 50.8,
+        "height": 5.08,
+        "radius": 0.4
+      },
+      "catalogLabel": "扩展排针"
+    },
+    {
+      "id": "microsd-card",
+      "primary": false,
+      "order": 103,
+      "geometry": null
+    },
+    {
+      "id": "buck-rk860",
+      "primary": false,
+      "order": 106,
+      "geometry": {
+        "kind": "tag",
+        "x": 31.11,
+        "y": 27.95,
+        "width": 2.16,
+        "height": 1.08,
+        "radius": 0.2,
+        "label": "U3"
+      }
+    },
+    {
+      "id": "usbc1-otg-power",
+      "primary": false,
+      "order": 107,
+      "geometry": {
+        "kind": "connector",
+        "x": 49.79,
+        "y": 24.19,
+        "width": 8.45,
+        "height": 4.5,
+        "radius": 0.36,
+        "label": "USB 2"
+      },
+      "callout": {
+        "text": "供电 / OTG",
+        "anchor": [
+          54.0,
+          28.69
+        ],
+        "x": 54.0,
+        "y": 32.0,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "usbc2-usb3-host",
+      "primary": false,
+      "order": 108,
+      "geometry": {
+        "kind": "connector",
+        "x": 37.25,
+        "y": 24.15,
+        "width": 8.45,
+        "height": 4.6,
+        "radius": 0.36,
+        "label": "USB 3"
+      },
+      "callout": {
+        "text": "USB 主机",
+        "anchor": [
+          41.47,
+          28.75
+        ],
+        "x": 41.47,
+        "y": 32.0,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "antenna-connector",
+      "primary": false,
+      "order": 111,
+      "geometry": {
+        "kind": "tag",
+        "x": 2.5,
+        "y": 10.18,
+        "width": 2.36,
+        "height": 1.35,
+        "radius": 0.2,
+        "label": "J8"
+      }
+    },
+    {
+      "id": "antenna-onboard",
+      "primary": false,
+      "order": 112,
+      "geometry": {
+        "kind": "tag",
+        "x": 0.92,
+        "y": 18.2,
+        "width": 2.42,
+        "height": 1.38,
+        "radius": 0.2,
+        "label": "ANT2"
+      }
+    },
+    {
+      "id": "rf-switch",
+      "primary": false,
+      "order": 113,
+      "geometry": {
+        "kind": "tag",
+        "x": 3.61,
+        "y": 15.92,
+        "width": 2.32,
+        "height": 1.3,
+        "radius": 0.2,
+        "label": "1U1"
+      }
+    },
+    {
+      "id": "camera-fpc",
+      "primary": false,
+      "order": 114,
+      "geometry": {
+        "kind": "connector",
+        "x": 1.32,
+        "y": 9.45,
+        "width": 3.8,
+        "height": 10.9,
+        "radius": 0.3,
+        "label": "CSI",
+        "sublabel": "J7"
+      },
+      "callout": {
+        "text": "J7  摄像头 CSI",
+        "anchor": [
+          3.2,
+          20.35
+        ],
+        "x": 8.2,
+        "y": 32.0,
+        "align": "middle"
+      }
+    },
+    {
+      "id": "clock-24mhz",
+      "primary": false,
+      "order": 116,
+      "geometry": {
+        "kind": "tag",
+        "x": 25.43,
+        "y": 27.36,
+        "width": 2.16,
+        "height": 1.08,
+        "radius": 0.2,
+        "label": "Y1"
+      }
+    },
+    {
+      "id": "clock-32khz",
+      "primary": false,
+      "order": 117,
+      "geometry": {
+        "kind": "tag",
+        "x": 62.57,
+        "y": 9.79,
+        "width": 1.98,
+        "height": 1.05,
+        "radius": 0.2,
+        "label": "Y6"
+      }
+    },
+    {
+      "id": "clock-wifi-26mhz",
+      "primary": false,
+      "order": 118,
+      "geometry": {
+        "kind": "tag",
+        "x": 7.0,
+        "y": 21.64,
+        "width": 1.98,
+        "height": 1.05,
+        "radius": 0.2,
+        "label": "Y3"
+      }
+    },
+    {
+      "id": "decoupling-soc",
+      "primary": false,
+      "order": 119,
+      "geometry": null
+    },
+    {
+      "id": "decoupling-ddr",
+      "primary": false,
+      "order": 120,
+      "geometry": null
+    },
+    {
+      "id": "sdmmc0-host",
+      "primary": false,
+      "order": 121,
+      "geometry": null,
+      "parentId": "rk3566"
+    },
+    {
+      "id": "usb2-gpio-r45",
+      "primary": false,
+      "order": 122,
+      "geometry": null
+    },
+    {
+      "id": "usb2-gpio-r46",
+      "primary": false,
+      "order": 123,
+      "geometry": null
+    }
+  ],
+  "artwork": {
+    "viewBox": {
+      "width": 700,
+      "height": 440
+    },
+    "artboard": {
+      "offsetX": 24,
+      "offsetY": 76,
+      "scale": 10
+    },
+    "header": {
+      "x0": 8.32,
+      "rowY": [
+        2.06,
+        4.6
+      ],
+      "count": 20,
+      "pitch": 2.54,
+      "radius": 0.749
+    },
+    "mountingHoles": [
+      {
+        "x": 3.6,
+        "y": 3.556,
+        "radius": 1.41
+      },
+      {
+        "x": 61.4,
+        "y": 3.506,
+        "radius": 1.41
+      },
+      {
+        "x": 3.55,
+        "y": 26.406,
+        "radius": 1.41
+      },
+      {
+        "x": 61.4,
+        "y": 26.406,
+        "radius": 1.41
+      }
+    ],
+    "silk": [
+      {
+        "text": "ZERO 3W",
+        "x": 6.2,
+        "y": 22.65,
+        "size": 1.25,
+        "weight": 750
+      }
+    ]
+  }
+}

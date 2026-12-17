@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "lessons": [
+    {
+      "id": "read-from-card",
+      "title": "程序怎样进入内存？",
+      "question": "卡里有程序，为什么还要内存？",
+      "intro": "这是一段简化的读取过程。前提：卡已初始化，所需内容尚未缓存；检测插卡只是先决条件。",
+      "assumptions": [
+        "microSD 卡已初始化",
+        "所需内容尚未缓存",
+        "程序可以按需分段加载"
+      ],
+      "disclaimer": "简化读取过程，不是实际命令序列、时序或布线；路径为逻辑示意。",
+      "totalMs": 25000,
+      "steps": [
+        {
+          "id": "detect-card",
+          "index": 1,
+          "label": "检测插卡",
+          "title": "检测插卡",
+          "startMs": 0,
+          "endMs": 5000,
+          "focusId": "microsd-slot",
+          "side": "bottom",
+          "edgeIds": [
+            "card-detect"
+          ],
+          "highlightIds": [],
+          "body": "卡槽 J6 的 CD 检测电路把“有卡”告诉 U1。这只是先决条件，不代表程序已经进入内存。",
+          "technical": "J6 pin9 CD → 检测电路（Q3、R137/R138 等）→ SDMMC0_DET_L → U1 的 SDMMC0_DET 引脚功能（V1.11 p.16、p.6）。卡检测是独立一路，不是数据线。"
+        },
+        {
+          "id": "send-command",
+          "index": 2,
+          "label": "主控发出命令",
+          "title": "主控发出命令",
+          "startMs": 5000,
+          "endMs": 10000,
+          "focusId": "sdmmc0-host",
+          "side": "top",
+          "edgeIds": [
+            "read-command"
+          ],
+          "highlightIds": [],
+          "body": "RK3566 内的 SDMMC0 主机控制器在 CLK 上给时钟，在 CMD 上发出读命令。J6 只是让信号接到卡。",
+          "technical": "以 CMD17 (READ_SINGLE_BLOCK) 为示意；假设 SDHC/SDXC 卡已初始化、请求单块 512 字节。命令与时钟经 J6 到 microSD 卡。"
+        },
+        {
+          "id": "card-returns",
+          "index": 3,
+          "label": "卡返回数据",
+          "title": "卡返回数据",
+          "startMs": 10000,
+          "endMs": 15000,
+          "focusId": "microsd-card",
+          "side": "bottom",
+          "edgeIds": [
+            "read-response",
+            "read-data"
+          ],
+          "highlightIds": [
+            "microsd-slot"
+          ],
+          "body": "卡在 CMD 上回响应，随后在 DAT0–D3 上返回数据块。数据来自卡，不是来自卡槽。",
+          "technical": "CMD 上的 R1 是卡状态响应；读数据时 DAT0–D3 由卡驱动。DAT0–D3、CMD、CLK 是 6 条总线信号；VDD/VSS 是供电与地，卡检测另走一路。"
+        },
+        {
+          "id": "write-ram",
+          "index": 4,
+          "label": "写入内存",
+          "title": "写入内存",
+          "startMs": 15000,
+          "endMs": 20000,
+          "focusId": "lpddr4",
+          "side": "top",
+          "edgeIds": [
+            "write-ram"
+          ],
+          "highlightIds": [
+            "rk3566"
+          ],
+          "body": "读出的数据经 U1 内的互连和内存控制器写入 U10。同一颗 SoC 被经过两次：SDMMC0 控制器和内存通路；卡槽没有直连内存。",
+          "technical": "经 U1F DDR PHY 与 LPDDR4 总线写入 U10；具体 DMA/缓存路径未核实，图示为逻辑示意。"
+        },
+        {
+          "id": "cpu-access",
+          "index": 5,
+          "label": "CPU 访问",
+          "title": "CPU 访问",
+          "startMs": 20000,
+          "endMs": 25000,
+          "focusId": "rk3566",
+          "side": "top",
+          "edgeIds": [
+            "cpu-access"
+          ],
+          "highlightIds": [
+            "lpddr4"
+          ],
+          "body": "现在 CPU 可以通过内存控制器访问刚写入的数据了。它在 RAM 里是临时的，断电会丢失。",
+          "technical": "CPU → 内存控制器 → DDR PHY → U10。只表示逻辑访问关系，不是实测时序或物理布线。"
+        }
+      ],
+      "reviewStepIds": [
+        "detect-card",
+        "send-command",
+        "card-returns",
+        "write-ram",
+        "cpu-access"
+      ],
+      "quiz": {
+        "question": "检测到插卡，就能说明程序已经进入内存吗？",
+        "options": [
+          {
+            "id": "yes",
+            "label": "能，有卡就说明已经装入内存",
+            "correct": false
+          },
+          {
+            "id": "no",
+            "label": "不能；检测到卡只是先决条件，还需要命令、返回与写入",
+            "correct": true
+          }
+        ],
+        "correctExplanation": "检测插卡只说明卡已接入；程序数据还要经主控命令、卡返回、写入内存，CPU 才能访问。",
+        "wrongStepId": "detect-card"
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "defaultBoardId": "fixture-two-node",
+  "boards": [
+    {
+      "id": "fixture-two-node",
+      "name": "两节点测试板",
+      "manufacturer": "fixture",
+      "revisions": [
+        {
+          "id": "v0.1",
+          "label": "v0.1",
+          "displayLabel": "v0.1 测试版",
+          "notice": "仅用于回归测试",
+          "path": "fixture-two-node/v0.1",
+          "files": {
+            "inventory": "inventory.json",
+            "sources": "sources.json",
+            "scene": "scene.json",
+            "edges": "edges.json",
+            "lessons": "lessons.json",
+            "knowledge": "knowledge.json"
+          },
+          "defaultLessonId": "fixture-step",
+          "defaultSelectionId": "alpha",
+          "defaultStep": 0,
+          "defaultSide": "top",
+          "coreIdentity": [],
+          "variantConfig": {
+            "id": "fixture-variant",
+            "label": "测试选装",
+            "defaultValue": "base",
+            "options": [
+              {
+                "value": "base",
+                "label": "基础",
+                "enabled": true,
+                "includes": []
+              }
+            ]
+          },
+          "boardFrame": {
+            "unit": "mm",
+            "width": 20,
+            "height": 10,
+            "nominal": {
+              "width": 20,
+              "height": 10
+            },
+            "dxfOutline": {
+              "width": 20,
+              "height": 10
+            },
+            "origin": {
+              "corner": "top-left",
+              "description": "fixture synthetic top-left"
+            },
+            "axes": {
+              "x": "right",
+              "y": "down"
+            },
+            "precisionMm": 0.01,
+            "backMirror": {
+              "axis": "x",
+              "formula": "xFront=width-xBottom; yFront=yBottom"
+            },
+            "sources": [
+              "fixture-note"
+            ],
+            "notes": "Only a two-node renderer/validator test fixture; never registered in boards/index.json."
+          }
+        }
+      ]
+    }
+  ]
+}
