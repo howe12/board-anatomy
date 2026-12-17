@@ -1,5 +1,11 @@
 # 项目进度记录
 
+## 2026-12-18 · T03 合入与 GitHub Pages 上线
+
+按用户要求“做成 GitHub.io 形式的网站”，T03 三维学习页随 PR #4 合入 `main`；仓库 Pages 的 `build_type` 设为 `workflow`，新增 `.github/workflows/deploy-pages.yml`。在线站点：<https://howe12.github.io/board-anatomy/>。工作流在 `main` push（以及手动触发）时安装、校验、构建、上传 `dist/` 并用 `actions/deploy-pages` 发布；不依赖自定义域名或额外 secrets。路径、手动触发、线上复测方式与回滚见 [GitHub Pages 部署说明](DEPLOYMENT.md)。
+
+上线前的本地证据：`npm ci` exit 0；`npm run check` exit 0；`npm test` 5 文件 34/34 通过；`npm run build` exit 0（入口 JS gzip 17.53 kB、CSS gzip 8.98 kB、3D 懒 chunk gzip 155.43 kB）；T01 正向 PASS 与 7/7 负例拒绝；无头 Edge `node scripts/smoke-e2e.mjs` 82/82 检查通过；[T03 验证记录](T03-verification.md) 已更新含 4 张 3D 截图与未测项。GitHub Actions 的 Pages deployment 结果以 [Actions run 历史](https://github.com/howe12/board-anatomy/actions/workflows/deploy-pages.yml) 与本 PR 复测记录为准。
+
 ## 2026-12-18 · T01 / T02 合入 main
 
 按维护者要求依次合并，保留提交历史并使用 merge commit；未删除已有历史分支，未部署，未自动进入 T03 正式实现。
@@ -26,6 +32,5 @@
 
 ### 下一步
 
-- T03 已按用户“按照最合适先直接执行”的要求，在 PR #4（`dsh/t03-pre-research`）中实现三维学习页：Three.js 整板、U1/U10/J6 抬升/回装、正背翻转、目录/画布选中、2D/3D 切换、无 WebGL2 回退、共享数据与可选 `model3d` 字段。**尚待评审，未合并 main**。
-- [T03 前期技术调研](T03-RESEARCH.md) 与 [T03 详细设计](T03-DESIGN.md) 保留为设计与验收依据；[T03 实现验证记录](T03-verification.md) 记录命令、截图、实测资源计数与未测项。
-- T04 的连续时间轴、断电练习与测验仍未开始；不部署、不删除历史分支、不扩大开发范围。
+- T03 已合入 main 并上线到 GitHub Pages：Three.js 整板、U1/U10/J6 抬升/回装、正背翻转、目录/画布选中、2D/3D 切换、无 WebGL2 回退、共享数据与可选 `model3d` 字段；[T03 前期技术调研](T03-RESEARCH.md)、[T03 详细设计](T03-DESIGN.md) 与 [T03 实现验证记录](T03-verification.md) 保留为设计与验收依据。
+- T04 的连续时间轴、断电练习与测验仍未开始；不删除历史分支、不扩大开发范围。
