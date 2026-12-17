@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
@@ -17,6 +17,13 @@ if (!edgePath) {
 }
 const baseUrl =
   process.env.PREVIEW_URL ?? "http://127.0.0.1:4173/board-anatomy/";
+const lessons = JSON.parse(
+  readFileSync(
+    new URL("../boards/radxa-zero-3w/v1.11/lessons.json", import.meta.url),
+    "utf8",
+  ),
+).lessons;
+const lessonSteps = lessons[0].steps;
 
 const browser = await chromium.launch({
   executablePath: edgePath,
@@ -83,6 +90,22 @@ async function waitSteps(page, label) {
     (label) =>
       document.querySelector(".stepper .is-current .step-label")?.textContent === label,
     label,
+  );
+}
+
+async function assertDrawerStep(page, index) {
+  const step = lessonSteps[index];
+  await page.waitForFunction(
+    (id) =>
+      document.querySelector("#overlay .drawer-step")?.getAttribute("data-step-id") === id,
+    step.id,
+  );
+  const text = await page.locator("#overlay .drawer-step").innerText();
+  check(
+    text.includes(`读取过程 · 第 ${index + 1} 步 / 共 ${lessonSteps.length} 步`) &&
+      text.includes(step.title) &&
+      text.includes(step.body),
+    `mobile detail drawer shows step ${index + 1} title and body`,
   );
 }
 
@@ -251,6 +274,24 @@ async function waitDialogClosed(page) {
     (await page.locator(".catalog-panel .all-modules-link strong").innerText()) === "23",
     "module count follows the current configuration (23)",
   );
+  await page.locator(".detail-panel details.engineering summary").click();
+  let offCardText = await page.locator(".detail-panel").innerText();
+  check(
+    offCardText.includes("只有带 eMMC 的装配版还能从 U24 读取") &&
+      offCardText.includes("microSD 卡（U24 eMMC 仅装配版适用）") &&
+      !offCardText.includes("它和主控 U1 直接协作；程序通常先从 microSD 卡（或 eMMC）读进来。"),
+    "eMMC-off U10 copy qualifies U24 as installed-variant-only",
+  );
+  await page.locator('.catalog-panel [data-action="select"][data-id="rk3566"]').click();
+  await waitTitle(page, "主控芯片 RK3566");
+  await page.locator(".detail-panel details.engineering summary").click();
+  offCardText = await page.locator(".detail-panel").innerText();
+  check(
+    offCardText.includes("只有带 eMMC 的装配版才连接 U24") &&
+      !offCardText.includes("它和内存 U10、microSD 卡槽 J6、eMMC U24、无线模块 U19") &&
+      offCardText.includes("SDMMC0/eMMC（p.13）"),
+    "eMMC-off U1 copy qualifies U24 while preserving the schematic capability fact",
+  );
   await page.locator(".catalog-panel [data-action='open-all']").click();
   await waitDialogOpen(page, "all");
   const allText = await page.locator("#overlay .all-sheet").innerText();
@@ -277,6 +318,15 @@ async function waitDialogClosed(page) {
   check(
     (await page.locator(".catalog-panel .all-modules-link strong").innerText()) === "24",
     "re-enabling eMMC restores 24 listed modules",
+  );
+  await page.locator('.catalog-panel [data-action="select"][data-id="lpddr4"]').click();
+  await waitTitle(page, "运行内存 RAM");
+  await page.locator(".detail-panel details.engineering summary").click();
+  const onCardText = await page.locator(".detail-panel").innerText();
+  check(
+    onCardText.includes("只有带 eMMC 的装配版还能从 U24 读取") &&
+      onCardText.includes("microSD 卡（U24 eMMC 仅装配版适用）"),
+    "eMMC-on U10 copy includes the same installed-variant qualification",
   );
 
   // Non-core modules show the known T01 fields and note, not a fabricated card.
@@ -360,6 +410,24 @@ async function waitDialogClosed(page) {
     (await page.locator(".stepper .is-current .step-label").innerText()) === "写入内存",
     "Esc with no dialog returns from free exploration to the first-screen lesson state",
   );
+  const hashPage = await context.newPage();
+  await hashPage.goto(`${baseUrl}#variant=not-installed`, { waitUntil: "networkidle" });
+  await hashPage.waitForSelector(".board-svg");
+  await waitSteps(hashPage, "写入内存");
+  check(
+    (await hashPage.locator(".detail-title").innerText()) === "运行内存 RAM" &&
+      (await hashPage.locator(".catalog-panel .variant-value").innerText()) === "无 eMMC",
+    "hash with variant only (t absent) keeps the default lesson step 4",
+  );
+  await hashPage.goto(`${baseUrl}#variant=not-installed&t=0`, { waitUntil: "networkidle" });
+  await hashPage.waitForSelector(".board-svg");
+  await waitSteps(hashPage, "检测插卡");
+  check(
+    (await hashPage.locator(".detail-title").innerText()) === "microSD 卡槽" &&
+      (await hashPage.locator(".detail-panel .btn-prev").isDisabled()),
+    "hash with explicit t=0 still opens the first step",
+  );
+  await hashPage.close();
   await context.close();
 }
 
@@ -370,6 +438,7 @@ async function waitDialogClosed(page) {
   const { context, page } = await open(390, 844, true);
   await waitDialogOpen(page, "detail");
   await waitTitle(page, "运行内存 RAM", "#overlay");
+  await assertDrawerStep(page, 3);
   const nodeBox = await page.locator('.board-svg [data-node-id="lpddr4"]').boundingBox();
   const sheetBox = await page.locator("#overlay .detail-sheet").boundingBox();
   check(
@@ -455,18 +524,39 @@ async function waitDialogClosed(page) {
     () => document.querySelector(".app-shell")?.getAttribute("data-mode") === "lesson",
   );
   await waitTitle(page, "microSD 卡槽", "#overlay");
-  for (const label of ["主控发出命令", "卡返回数据", "写入内存", "CPU 访问"]) {
+  await assertDrawerStep(page, 0);
+  const firstStepText = await page.locator("#overlay .drawer-step").innerText();
+  check(
+    firstStepText.includes("不代表程序已经进入内存"),
+    "mobile step 1 says card detection is not proof that data is already in RAM",
+  );
+  for (let index = 1; index < lessonSteps.length; index += 1) {
     await page.locator("#overlay .detail-drawer-body [data-action='next-step']").click();
     await page.waitForFunction(
       (label) =>
         document.querySelector(".stepper .is-current .step-label")?.textContent === label,
-      label,
+      lessonSteps[index].label,
     );
+    await assertDrawerStep(page, index);
   }
   check(
     (await page.locator("#overlay .detail-drawer-body .detail-title").innerText()) === "主控芯片 RK3566" &&
       (await page.locator("#overlay .detail-drawer-body .btn-next").isDisabled()),
     "mobile sheet advances to final CPU step and exposes its disabled next boundary",
+  );
+  for (let index = lessonSteps.length - 2; index >= 0; index -= 1) {
+    await page.locator("#overlay .detail-drawer-body [data-action='prev-step']").click();
+    await page.waitForFunction(
+      (label) =>
+        document.querySelector(".stepper .is-current .step-label")?.textContent === label,
+      lessonSteps[index].label,
+    );
+    await assertDrawerStep(page, index);
+  }
+  check(
+    (await page.locator("#overlay .detail-drawer-body .btn-prev").isDisabled()) &&
+      (await page.locator("#overlay .drawer-step").getAttribute("data-step-id")) === "detect-card",
+    "mobile sheet returns through the open drawer to step 1 with previous disabled",
   );
 
   await page.keyboard.press("Escape");

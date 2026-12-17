@@ -296,7 +296,9 @@ export function stateFromHash(
     side,
   };
   if (mode === "lesson") {
-    const rawT = Number(params.get("t"));
+    const rawTParam = params.get("t");
+    const rawT =
+      rawTParam === null || rawTParam.trim() === "" ? Number.NaN : Number(rawTParam);
     const t = Number.isInteger(rawT) && rawT >= 0 && rawT < lesson.steps.length
       ? rawT
       : base.t < lesson.steps.length

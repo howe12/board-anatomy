@@ -27,7 +27,7 @@ const browser = await chromium.launch({
   args: ["--disable-gpu", "--hide-scrollbars"],
 });
 
-async function openPage(width, height, mobile = false) {
+async function openPage(width, height, mobile = false, hash = "") {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 1,
@@ -39,7 +39,7 @@ async function openPage(width, height, mobile = false) {
   page.on("console", (message) => {
     if (message.type() === "error") console.error("CONSOLE", message.text());
   });
-  await page.goto(baseUrl, { waitUntil: "networkidle" });
+  await page.goto(baseUrl + hash, { waitUntil: "networkidle" });
   await page.waitForSelector(".board-svg");
   await page.evaluate(() => document.fonts.ready);
   return { context, page };
@@ -74,6 +74,17 @@ async function snap(page, name) {
   await page.waitForSelector("dialog#overlay[open] .detail-sheet");
   await page.waitForTimeout(120);
   await snap(page, "t02-mobile-390x844-detail-u10.png");
+  await context.close();
+}
+
+for (const [hash, name, stepId] of [
+  ["#t=0", "t02-mobile-390x844-step1-detect.png", "detect-card"],
+  ["#t=2", "t02-mobile-390x844-step3-card-data.png", "card-returns"],
+]) {
+  const { context, page } = await openPage(390, 844, true, hash);
+  await page.waitForSelector(`dialog#overlay[open] .drawer-step[data-step-id="${stepId}"]`);
+  await page.waitForTimeout(120);
+  await snap(page, name);
   await context.close();
 }
 

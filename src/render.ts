@@ -467,10 +467,23 @@ function renderCatalogOverlay(ctx: RenderContext): string {
 }
 
 function renderDetailOverlay(ctx: RenderContext): string {
+  const { data, state } = ctx;
+  const step = getActiveStep(data, state);
+  const lesson = getLesson(data, state.lesson);
+  const stepBanner = step
+    ? `<section class="drawer-step" data-step-id="${esc(step.id)}" aria-label="当前读取步骤">
+        <div class="drawer-step-kicker">
+          <span>读取过程 · 第 ${step.index} 步 / 共 ${lesson.steps.length} 步</span>
+          <span class="logic-chip">简化 · 逻辑示意</span>
+        </div>
+        <h3 class="drawer-step-title">${esc(step.title)}</h3>
+        <p class="drawer-step-body">${esc(step.body)}</p>
+      </section>`
+    : "";
   return `<div class="overlay-sheet detail-sheet" role="document">
     <div class="sheet-handle" aria-hidden="true"></div>
     <button class="dialog-close" type="button" data-action="close-overlay" aria-label="关闭讲解（Esc）"><span aria-hidden="true">×</span></button>
-    <div class="detail-drawer-body detail-panel">${renderDetail(ctx)}</div>
+    <div class="detail-drawer-body detail-panel">${stepBanner}${renderDetail(ctx)}</div>
   </div>`;
 }
 

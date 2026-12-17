@@ -31,7 +31,7 @@
         {
           "key": "collaborators",
           "label": "协作对象",
-          "plain": "它和内存 U10、microSD 卡槽 J6、eMMC U24、无线模块 U19、电源 U9 等协作。",
+          "plain": "它和内存 U10、microSD 卡槽 J6、无线模块 U19、电源 U9 等协作；只有带 eMMC 的装配版才连接 U24。",
           "technical": "首课逻辑：U1 的 SDMMC0 控制器发命令/收数据，经互连与内存控制器写入 U10；CPU 再访问 U10。完整连接见 inventory 与 sources。"
         }
       ],
@@ -85,7 +85,7 @@
         {
           "key": "collaborators",
           "label": "协作对象",
-          "plain": "它和主控 U1 直接协作；程序通常先从 microSD 卡（或 eMMC）读进来。",
+          "plain": "它和主控 U1 直接协作；程序通常先从 microSD 卡读进来；只有带 eMMC 的装配版还能从 U24 读取。",
           "technical": "U1（DDR 控制器/PHY）↔ U10。首课写入路径：SDMMC0 主机控制器（U1 片内）→ 互连/内存控制器 → U10。"
         }
       ],
@@ -100,7 +100,7 @@
           "note": "内存控制器与 DDR PHY"
         },
         {
-          "label": "microSD 卡 / U24 eMMC",
+          "label": "microSD 卡（U24 eMMC 仅装配版适用）",
           "note": "块存储，不替代 RAM"
         }
       ]
