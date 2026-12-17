@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "edges": [
+    {
+      "id": "card-detect",
+      "from": "microsd-slot",
+      "to": "sdmmc0-host",
+      "kind": "control",
+      "protocol": "CD → SDMMC0_DET_L",
+      "sourceIds": [
+        "sch-v111-p16",
+        "sch-v111-p06",
+        "sch-v111-p13"
+      ],
+      "scope": "logical",
+      "note": "卡检测独立电路：J6 pin9 CD 经 Q3/R137/R138 等到板级网络 SDMMC0_DET_L，再进入 U1 的 SDMMC0_DET 引脚功能；它不传输程序数据。"
+    },
+    {
+      "id": "read-command",
+      "from": "sdmmc0-host",
+      "to": "microsd-card",
+      "kind": "control",
+      "protocol": "CLK + CMD（经 J6）",
+      "sourceIds": [
+        "sch-v111-p13",
+        "sch-v111-p16"
+      ],
+      "scope": "logical",
+      "note": "主机在 CLK 上给时钟，在 CMD 上发命令（如 CMD17）。J6 只把信号接到卡；CMD 是命令/响应线。"
+    },
+    {
+      "id": "read-response",
+      "from": "microsd-card",
+      "to": "sdmmc0-host",
+      "kind": "control",
+      "protocol": "CMD 响应 R1（经 J6）",
+      "sourceIds": [
+        "sch-v111-p13",
+        "sch-v111-p16",
+        "sd-spec-9.00"
+      ],
+      "scope": "logical",
+      "note": "卡在 CMD 线上回 R1 卡状态响应。R1 是状态响应，不是数据块；此处不填虚构位值。"
+    },
+    {
+      "id": "read-data",
+      "from": "microsd-card",
+      "to": "sdmmc0-host",
+      "kind": "data",
+      "protocol": "DAT0–D3（经 J6）",
+      "sourceIds": [
+        "sch-v111-p13",
+        "sch-v111-p16",
+        "sd-spec-9.00"
+      ],
+      "scope": "logical",
+      "note": "读数据时卡经 DAT0–D3 返回数据块。DAT 也是双向线，本方向只表示这次读取。"
+    },
+    {
+      "id": "write-ram",
+      "from": "sdmmc0-host",
+      "to": "lpddr4",
+      "kind": "data",
+      "protocol": "SoC 互连 / 内存控制器 → DDR PHY",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p08",
+        "sch-v111-p13",
+        "sch-v111-p14"
+      ],
+      "scope": "logical",
+      "note": "读出的 512 B 经 U1 内互连与内存控制器进入 U10；同一颗 SoC 经过两次，路径为逻辑示意，不代表实际布线或时序。"
+    },
+    {
+      "id": "cpu-access",
+      "from": "rk3566",
+      "to": "lpddr4",
+      "kind": "data",
+      "protocol": "CPU → DDR 控制器 / PHY",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p08",
+        "sch-v111-p14"
+      ],
+      "scope": "logical",
+      "note": "CPU 通过内存控制器访问已写入 U10 的数据；这是运行时访问，不是从卡直接读。"
+    },
+    {
+      "id": "power-usbc1-pmic",
+      "from": "usbc1-otg-power",
+      "to": "pmic-rk817",
+      "kind": "power",
+      "protocol": "+5V_INPUT → VCC_SYS",
+      "sourceIds": [
+        "sch-v111-p22",
+        "sch-v111-p21"
+      ],
+      "scope": "logical",
+      "note": "USB-C 1 的 VBUS 经保护/滤波后形成 VCC_SYS；供电通路为逻辑示意。"
+    },
+    {
+      "id": "power-pmic-soc",
+      "from": "pmic-rk817",
+      "to": "rk3566",
+      "kind": "power",
+      "protocol": "RK817-5 多路电源",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p21"
+      ],
+      "scope": "logical",
+      "note": "RK817-5 为 RK3566 提供多路电源；具体电压档位不在此台账展开。"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "cards": [
+    {
+      "id": "rk3566",
+      "title": "主控芯片 RK3566",
+      "family": "主控芯片 / SoC",
+      "question": "CPU 在哪里执行程序？",
+      "lead": "它是整块板的大脑：CPU 在这里执行指令，内存、存储和 USB 等外设都由它协调。",
+      "powerOffTitle": "断电后会怎样？",
+      "powerOff": "SoC 内的寄存器和运行状态会丢失，上电后从复位状态重新开始；程序需要重新从非易失存储加载。",
+      "blocks": [
+        {
+          "key": "purpose",
+          "label": "用途",
+          "plain": "它是板子的运算与控制中枢。",
+          "technical": "RK3566，U1，top。V1.11 的 U1 子符号覆盖 DDR PHY（p.8）、SDMMC0/eMMC（p.13）、LPDDR4（p.14）、microSD（p.16）、USB、HDMI、SDIO Wi-Fi、GPIO 和电源。"
+        },
+        {
+          "key": "missing",
+          "label": "缺失影响",
+          "plain": "没有它，板子无法执行程序或驱动外设。",
+          "technical": "唯一的 SoC；U1 只出现在 top 位号图，身份与网络交叉核实。"
+        },
+        {
+          "key": "io",
+          "label": "输入 → 输出",
+          "plain": "输入：电源、时钟、内存数据和外设请求；输出：控制命令、数据、显示和 GPIO 信号。",
+          "technical": "24 MHz Y1、LPDDR4 总线、SDMMC0 ×4、SDMMC1→Wi-Fi、USB 2.0/3.0、HDMI、MIPI CSI 4-lane、40-pin GPIO 等（V1.11 p.3 及相应页）。"
+        },
+        {
+          "key": "collaborators",
+          "label": "协作对象",
+          "plain": "它和内存 U10、microSD 卡槽 J6、eMMC U24、无线模块 U19、电源 U9 等协作。",
+          "technical": "首课逻辑：U1 的 SDMMC0 控制器发命令/收数据，经互连与内存控制器写入 U10；CPU 再访问 U10。完整连接见 inventory 与 sources。"
+        }
+      ],
+      "evidence": "V1.11 p.3、p.8、p.13、p.14、p.16、p.17–21；top SMB p.1。MPN 只到 RK3566，封装/订货料号 unknown。",
+      "roles": [
+        {
+          "label": "U1 · RK3566",
+          "note": "本器件 · 主控 SoC"
+        },
+        {
+          "label": "片内 CPU / SDMMC0 / DDR PHY",
+          "note": "都在同一颗 SoC 内"
+        },
+        {
+          "label": "U10 内存",
+          "note": "经内存控制器协作"
+        },
+        {
+          "label": "J6 卡槽",
+          "note": "经 SDMMC0 控制器协作"
+        }
+      ]
+    },
+    {
+      "id": "lpddr4",
+      "title": "运行内存 RAM",
+      "family": "LPDDR4 系列",
+      "question": "卡里有程序，为什么还要内存？",
+      "lead": "存储卡负责长期保存程序。运行时，系统把需要的指令和数据读进内存，处理器就能快速访问它们。",
+      "powerOffTitle": "断电后会怎样？",
+      "powerOff": "内存中的临时数据会丢失，已保存到卡上的文件仍然保留。",
+      "blocks": [
+        {
+          "key": "purpose",
+          "label": "用途",
+          "plain": "它是 CPU 的“工作桌”：运行时正在用的指令和数据都放在这里。",
+          "technical": "U10，板载 LPDDR4 系列 1×32bit；经 U1F DDR PHY 与 LPDDR4_* 网络相连（V1.11 p.8、p.14）。具体颗粒型号 unknown。"
+        },
+        {
+          "key": "missing",
+          "label": "缺失影响",
+          "plain": "没有可用的主内存，这块板无法启动或运行常规 Linux 系统。",
+          "technical": "由“唯一内存 = U10”的结构推断（inferred）；microSD 与 eMMC 是块存储，不能替代 RAM。"
+        },
+        {
+          "key": "io",
+          "label": "输入 → 输出",
+          "plain": "输入：处理器要保存或读取的数据和地址；输出：按地址读写的数据。",
+          "technical": "RK3566 的 CPU/DMA/GPU 经 DDR 控制器与 PHY 访问 U10；没有实测带宽或时序数据。"
+        },
+        {
+          "key": "collaborators",
+          "label": "协作对象",
+          "plain": "它和主控 U1 直接协作；程序通常先从 microSD 卡（或 eMMC）读进来。",
+          "technical": "U1（DDR 控制器/PHY）↔ U10。首课写入路径：SDMMC0 主机控制器（U1 片内）→ 互连/内存控制器 → U10。"
+        }
+      ],
+      "evidence": "V1.11 p.8、p.14；top SMB p.1；产品简介印刷 p.3 列 LPDDR4 1/2/4/8GB 选项；具体型号 unknown。p.14 页名 LPDDR4X 与符号 LPDDR4_200P 有代际措辞冲突。DRAM 需持续供电刷新；复位不保证物理清零，只有写回存储介质的内容才可持久保存。",
+      "roles": [
+        {
+          "label": "U10 · LPDDR4",
+          "note": "本器件 · 板载内存"
+        },
+        {
+          "label": "U1 · RK3566",
+          "note": "内存控制器与 DDR PHY"
+        },
+        {
+          "label": "microSD 卡 / U24 eMMC",
+          "note": "块存储，不替代 RAM"
+        }
+      ]
+    },
+    {
+      "id": "microsd-slot",
+      "title": "microSD 卡槽",
+      "family": "卡槽连接器 · 不存数据",
+      "question": "检测到卡，程序就已经进入内存了吗？",
+      "lead": "卡槽只是卡插入的插座和电气连接点，它本身不存数据；它把信号接到主控芯片 U1 内的 SDMMC0 控制器。真正保存程序的是你插进去的那张 microSD 卡。",
+      "powerOffTitle": "断电后会怎样？",
+      "powerOff": "卡槽本身不保存内容。断电后卡上已写入的文件仍在（非易失），内存里的临时内容会丢失。",
+      "blocks": [
+        {
+          "key": "purpose",
+          "label": "用途",
+          "plain": "给 microSD 卡提供机械固定和电气连接。",
+          "technical": "J6，bottom，TFP09-2-12B。与 U1 的 SDMMC0 六条总线信号 DAT0–D3、CMD、CLK 相接；VDD/VSS 供电地；pin9 CD 走独立检测电路 → SDMMC0_DET_L。"
+        },
+        {
+          "key": "missing",
+          "label": "缺失影响",
+          "plain": "没有卡槽就无法通过 microSD 卡引导或读写该卡。",
+          "technical": "卡槽是连接器，不是存储；就算检测到卡，也不代表数据已到内存。"
+        },
+        {
+          "key": "io",
+          "label": "输入 → 输出",
+          "plain": "输入：来自 U1 的时钟、命令；输出/返回：卡的响应与数据；另有一路卡检测。卡槽只传递。",
+          "technical": "静态连接无向：pin1 DATA2↔SDMMC0_D2 … pin8 DAT1↔SDMMC0_D1；pin9 CD→检测电路→SDMMC0_DET_L。读取时主控驱动 CLK/CMD，卡在 CMD 回响应、在 DAT 返回数据。"
+        },
+        {
+          "key": "collaborators",
+          "label": "协作对象",
+          "plain": "它连接外接的 microSD 卡和 U1 内的 SDMMC0 控制器；数据之后才写入内存 U10。",
+          "technical": "J6 ↔ microSD 卡（外接，无板载坐标）；J6 ↔ sdmmc0-host（U1 片内，parentId=rk3566）。不要把 J6 画成直连 U10。"
+        }
+      ],
+      "evidence": "V1.11 p.16、p.13、p.6、p.3；bottom SMB p.1；型号 TFP09-2-12B；pin1 朝向 unknown；插卡方向 inferred/unknown。",
+      "roles": [
+        {
+          "label": "J6 · 卡槽",
+          "note": "本器件 · 板载连接器，不存数据"
+        },
+        {
+          "label": "microSD 卡",
+          "note": "外接介质 · 不占板载坐标"
+        },
+        {
+          "label": "SDMMC0 控制器",
+          "note": "U1 片内功能，发命令/收数据"
+        }
+      ]
+    }
+  ]
+}

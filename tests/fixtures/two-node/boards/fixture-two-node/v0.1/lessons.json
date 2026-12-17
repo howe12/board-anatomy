@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "lessons": [
+    {
+      "id": "fixture-step",
+      "title": "Fixture first step",
+      "question": "Fixture question?",
+      "intro": "Fixture intro.",
+      "assumptions": [
+        "fixture assumption"
+      ],
+      "disclaimer": "Synthetic fixture only.",
+      "totalMs": 1000,
+      "steps": [
+        {
+          "id": "step-one",
+          "index": 1,
+          "label": "Alpha 步骤",
+          "title": "Alpha 步骤",
+          "startMs": 0,
+          "endMs": 1000,
+          "focusId": "alpha",
+          "side": "top",
+          "edgeIds": [
+            "alpha-beta"
+          ],
+          "highlightIds": [
+            "beta"
+          ],
+          "body": "Synthetic first-step caption.",
+          "technical": "Synthetic technical footnote."
+        }
+      ],
+      "reviewStepIds": [
+        "step-one"
+      ]
+    }
+  ]
+}

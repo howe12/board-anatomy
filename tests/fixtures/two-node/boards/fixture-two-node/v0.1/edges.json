@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "edges": [
+    {
+      "id": "alpha-beta",
+      "from": "alpha",
+      "to": "beta",
+      "kind": "control",
+      "protocol": "fixture signal",
+      "sourceIds": [
+        "fixture-note"
+      ],
+      "scope": "logical",
+      "note": "Synthetic two-node fixture edge."
+    }
+  ]
+}

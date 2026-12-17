@@ -1,0 +1,25 @@
+{
+  "name": "board-anatomy",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit && tsx scripts/check-data.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node scripts/smoke-e2e.mjs",
+    "validate:data": "tsx scripts/check-data.ts",
+    "screenshots": "node scripts/capture-screenshots.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "playwright-core": "1.66.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

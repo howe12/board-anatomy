@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "defaultBoardId": "radxa-zero-3w",
+  "boards": [
+    {
+      "id": "radxa-zero-3w",
+      "name": "Radxa ZERO 3W",
+      "manufacturer": "Radxa",
+      "revisions": [
+        {
+          "id": "v1.11",
+          "label": "V1.11",
+          "displayLabel": "V1.11 文档版",
+          "notice": "教学示意",
+          "path": "radxa-zero-3w/v1.11",
+          "files": {
+            "inventory": "inventory.json",
+            "sources": "sources.json",
+            "scene": "scene.json",
+            "edges": "edges.json",
+            "lessons": "lessons.json",
+            "knowledge": "knowledge.json"
+          },
+          "defaultLessonId": "read-from-card",
+          "defaultSelectionId": "lpddr4",
+          "defaultStep": 3,
+          "defaultSide": "top",
+          "coreIdentity": [
+            {
+              "id": "rk3566",
+              "refdes": "U1",
+              "side": "top"
+            },
+            {
+              "id": "lpddr4",
+              "refdes": "U10",
+              "side": "top"
+            },
+            {
+              "id": "microsd-slot",
+              "refdes": "J6",
+              "side": "bottom"
+            }
+          ],
+          "variantConfig": {
+            "id": "emmc",
+            "label": "板载 eMMC",
+            "description": "按 SKU 可选；V1.11 原理图给出的 8 GB 料号见 U24。",
+            "defaultValue": "installed",
+            "options": [
+              {
+                "value": "installed",
+                "label": "带 eMMC",
+                "description": "U24 已装配（示意：默认 SKU）",
+                "includes": [
+                  "emmc-optional"
+                ],
+                "enabled": true
+              },
+              {
+                "value": "not-installed",
+                "label": "无 eMMC",
+                "description": "U24 未装配；仅影响可选板载 eMMC",
+                "includes": [],
+                "enabled": false
+              }
+            ]
+          },
+          "boardFrame": {
+            "unit": "mm",
+            "width": 65.014476,
+            "height": 30.005514,
+            "nominal": {
+              "width": 65,
+              "height": 30
+            },
+            "dxfOutline": {
+              "width": 65.001648,
+              "height": 30.005528
+            },
+            "origin": {
+              "corner": "top-left",
+              "description": "top SMB 未旋转画布，板框外接矩形左上角；坐标继承 T01 positionMm。"
+            },
+            "axes": {
+              "x": "right",
+              "y": "down"
+            },
+            "precisionMm": 0.01,
+            "backMirror": {
+              "axis": "x",
+              "formula": "xFront = width - xBottomView; yFront = yBottomView"
+            },
+            "sources": [
+              "top-smb-v111",
+              "dxf-v111-2d",
+              "brief-1.12"
+            ],
+            "notes": "width 为 T01 位号图外接框宽度（也是背面镜像用的同一 W）。nominal 与 DXF 的差是绘图取整，不是制造公差。"
+          }
+        }
+      ]
+    }
+  ]
+}
