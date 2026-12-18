@@ -1,0 +1,447 @@
+{
+  "schemaVersion": 1,
+  "id": "t03a-v111",
+  "title": "第一次看板",
+  "kicker": "ZERO 3W · 零基础导览",
+  "intro": "不用电路基础。从卡里的一张照片开始，把主控、运行内存、卡槽和周围的小电阻电容认出来。一次只看一个角色。",
+  "disclaimer": "照片是教学情景。复用已有读卡过程时，这里指的是读取程序这一原理；没有模拟真实解码、启动或完整显示时序。可选 eMMC 单独说明，关闭选配时不当作实装器件。",
+  "roles": [
+    {
+      "id": "power",
+      "label": "供电",
+      "body": "先给整块板送电：接口输入的电经过电源管理 U9 和降压芯片 U3 等，变成不同芯片需要的电压。这里先看电源管理 U9；它不是唯一的电源器件。",
+      "focusId": "pmic-rk817",
+      "sourceIds": [
+        "sch-v111-p22",
+        "sch-v111-p21"
+      ]
+    },
+    {
+      "id": "save",
+      "label": "保存",
+      "body": "照片是文件，保存在 microSD 卡里。卡槽 J6 在板子背面，只负责让卡接上电路；它自己不保存数据。",
+      "focusId": "microsd-slot",
+      "sourceIds": [
+        "sch-v111-p16",
+        "sch-v111-p03"
+      ]
+    },
+    {
+      "id": "compute",
+      "label": "计算",
+      "body": "主控 U1（RK3566）运行系统，发出读卡命令并处理读到的数据。它也是后面展开内部示意的对象。",
+      "focusId": "rk3566",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p13"
+      ]
+    },
+    {
+      "id": "temp",
+      "label": "临时存放",
+      "body": "运行内存 U10（LPDDR4）临时存放正在使用的数据。断电后这里的临时内容会消失，卡上已经保存的照片仍在。",
+      "focusId": "lpddr4",
+      "sourceIds": [
+        "sch-v111-p14",
+        "sch-v111-p08"
+      ]
+    },
+    {
+      "id": "output",
+      "label": "输出",
+      "body": "处理好的图像经 micro HDMI 接口 J10 送往外接显示器。照片先进入内存，经过处理后才变成可显示的图像。",
+      "focusId": "hdmi-micro",
+      "sourceIds": [
+        "sch-v111-p18"
+      ]
+    }
+  ],
+  "steps": {
+    "scene": {
+      "question": "这块小电脑能做什么？",
+      "lead": "想象它正准备打开卡里的一张照片。先打开这张照片，再跟着五个角色看一遍——一次只看一个。",
+      "actionLabel": "打开卡里的一张照片",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p13"
+      ]
+    },
+    "card-slot": {
+      "question": "照片放在卡里还是卡槽里？",
+      "lead": "先找到卡插在哪里。点 J6 卡槽，让板子翻到背面。卡槽只是连接器，文件保存在插进去的卡里。",
+      "actionLabel": "看 J6 卡槽，翻到背面",
+      "successTitle": "照片在卡里；卡槽只是连接",
+      "success": "microSD 卡是外接的存储介质，文件保存在卡里。J6 卡槽只是把卡的触点接上电路，自己并不存数据。卡不从板上“算作一颗芯片”。",
+      "deep": "卡槽的检测脚经 Q3 等独立电路产生 SDMMC0_DET_L 信号。检测到卡不等于已经读到照片：还需要主控发命令并读回数据。",
+      "sourceIds": [
+        "sch-v111-p16",
+        "sch-v111-p13",
+        "sch-v111-p06"
+      ],
+      "answerFocusId": "microsd-slot"
+    },
+    "requester": {
+      "question": "谁发出读取请求？",
+      "lead": "照片不会自己跑进内存。点板上的主控 U1，或从下面的选项里选它。选错时会先亮出你选的器件并解释。",
+      "successTitle": "主控 U1 内部有处理器和读卡控制器",
+      "success": "CPU 负责运行系统和安排任务；SDMMC0 读卡控制器负责与卡通信，发出命令并接收数据。控制器是 U1 的一部分，不能当成另一颗焊在板上的芯片拆下来。",
+      "deep": "主控 U1 是一颗 SoC：SoC 指把多个功能集成在一颗芯片中。读取时，主控通过 SDMMC0 的时钟、命令和数据线与卡相连。",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p13"
+      ],
+      "answerFocusId": "rk3566",
+      "wrong": {
+        "pmic-rk817": "你选的是 U9 电源管理：它负责供电，不负责发出读卡命令。再找能运行系统、带读卡控制器的芯片。",
+        "microsd-slot": "你选的是 J6 卡槽：它让卡接上电路，但不会自己产生读取请求。",
+        "lpddr4": "你选的是 U10 运行内存：它只是暂存数据，不会替系统发出读卡命令。",
+        "hdmi-micro": "你选的是 J10 显示接口：它负责把图像送出去，不负责发读卡命令。"
+      }
+    },
+    "runtime": {
+      "question": "照片读出来先放在哪？",
+      "lead": "找到运行内存 U10：它是正面 U1 右侧的大黑块。点它，或从下面选择。它不是保存文件的卡或 eMMC。",
+      "successTitle": "先暂存在运行内存 U10",
+      "success": "系统把需要的数据暂存在内存，处理后才有可显示的图像。U10 是 LPDDR4 运行内存；它和保存文件的卡、板载 eMMC 不是同一种用途。",
+      "powerOff": "断电时：运行内存里的临时副本会消失；microSD 卡里已经保存的照片仍在。",
+      "deep": "如果系统里已经有足够缓存，实际读卡过程可能少发生一些访问；这里用“打开一张尚未缓存的照片”来讲解按需读取。",
+      "sourceIds": [
+        "sch-v111-p14",
+        "sch-v111-p08",
+        "sch-v111-p03"
+      ],
+      "answerFocusId": "lpddr4",
+      "wrong": {
+        "pmic-rk817": "你选的是 U9 电源管理：它负责供电，不是暂存照片的地方。",
+        "microsd-slot": "你选的是 J6 卡槽：它只负责连接，不暂存数据。",
+        "rk3566": "你选的是 U1 主控：它负责处理；读出来的数据先暂存在 U10 运行内存。",
+        "hdmi-micro": "你选的是 J10 显示接口：照片数据先暂存在 U10 运行内存，再经处理送到显示接口。"
+      }
+    },
+    "small-parts": {
+      "question": "为什么周围还有那么多小点？",
+      "lead": "周围密集的小矩形，很多是电容 C 和电阻 R。先在板上或下面文字里点一个 C，再点一个 R。我们会先看类别、用途和证据，再看位号。",
+      "sourceIds": [
+        "top-smb-v111",
+        "bottom-smb-v111"
+      ]
+    },
+    "quiz": {
+      "question": "我会认了吗？",
+      "lead": "把“保存、连接、计算、暂存”四项分别配给正确的角色。选错会亮出对应器件并解释原因，可以重试。",
+      "sourceIds": [
+        "sch-v111-p03",
+        "sch-v111-p13",
+        "sch-v111-p14",
+        "sch-v111-p16"
+      ]
+    }
+  },
+  "socInternal": [
+    {
+      "id": "cpu",
+      "label": "CPU",
+      "text": "处理器：运行系统、安排任务。"
+    },
+    {
+      "id": "sdmmc0",
+      "label": "SDMMC0 读卡控制器",
+      "text": "按协议与 microSD 卡通信：发命令、收数据。"
+    }
+  ],
+  "smallPartSamples": [
+    {
+      "refdes": "C160",
+      "kind": "capacitor",
+      "categoryLabel": "去耦电容",
+      "evidenceLevel": "verified",
+      "commonPurpose": "电容的常见用途包括去耦、滤波等；芯片突然需要更多电流时，附近的去耦电容可以短时间提供电流，减小电压波动。",
+      "evidence": "T01 的 LPDDR4 去耦电容组列出了 C160–C201。V1.11 原理图 p.14 标注 C160 为 22uF 6.3V，位于 VCC_DDR/VCC0V4_DDR 轨；具体厂家料号 unknown。",
+      "sourceIds": [
+        "sch-v111-p14",
+        "bottom-smb-v111"
+      ]
+    },
+    {
+      "refdes": "R146",
+      "kind": "resistor",
+      "categoryLabel": "电阻",
+      "evidenceLevel": "category-only",
+      "commonPurpose": "电阻可以限流，或帮助信号保持确定状态；不能只按位置猜它的具体用途。",
+      "evidence": "top SMB 能确认 R146 的位号位置。现有核实资料没有确认它的阻值、连接网络或具体用途；本位号功能待核实。",
+      "sourceIds": [
+        "top-smb-v111"
+      ]
+    }
+  ],
+  "smallPartCopy": {
+    "whyMany": "芯片突然需要更多电流时，附近的去耦电容可以短时间提供电流，减小电压波动。很多供电点都需要就近照顾，所以会看到多颗。",
+    "missingOne": "缺少某颗可能影响稳定性，要看具体电路。本页不把任意一颗小件说成必然导致故障；先认类别，再查证据。"
+  },
+  "quiz": {
+    "targets": [
+      {
+        "id": "card",
+        "label": "microSD 卡（外接）",
+        "short": "卡",
+        "focusId": null,
+        "sourceIds": [
+          "sch-v111-p16"
+        ]
+      },
+      {
+        "id": "slot",
+        "label": "J6 卡槽（板载连接器）",
+        "short": "卡槽",
+        "focusId": "microsd-slot",
+        "sourceIds": [
+          "sch-v111-p16"
+        ]
+      },
+      {
+        "id": "soc",
+        "label": "U1 主控（RK3566）",
+        "short": "主控",
+        "focusId": "rk3566",
+        "sourceIds": [
+          "sch-v111-p03",
+          "sch-v111-p13"
+        ]
+      },
+      {
+        "id": "ram",
+        "label": "U10 运行内存（LPDDR4）",
+        "short": "内存",
+        "focusId": "lpddr4",
+        "sourceIds": [
+          "sch-v111-p14"
+        ]
+      }
+    ],
+    "prompts": [
+      {
+        "id": "save",
+        "prompt": "保存",
+        "answerId": "card",
+        "success": "正确：照片文件保存在 microSD 卡里；卡槽只负责连接。",
+        "wrong": {
+          "slot": "卡槽 J6 是连接器，不保存文件。真正保存文件的是插进去的 microSD 卡。",
+          "soc": "U1 主控会发指令和算数据，但长期保存待打开的照片文件是卡里的存储。",
+          "ram": "U10 运行内存只是临时暂存，断电后会丢失；长期保存的是卡里的文件。"
+        },
+        "sourceIds": [
+          "sch-v111-p16"
+        ]
+      },
+      {
+        "id": "connect",
+        "prompt": "连接",
+        "answerId": "slot",
+        "success": "正确：J6 卡槽把卡接到电路上。卡槽是板载连接器。",
+        "wrong": {
+          "card": "microSD 卡是存储介质；连接卡和电路的是 J6 卡槽。",
+          "soc": "U1 是主控；卡接入电路要经过 J6 卡槽这个连接器。",
+          "ram": "U10 是运行内存；卡接入电路要经过 J6 卡槽这个连接器。"
+        },
+        "sourceIds": [
+          "sch-v111-p16"
+        ]
+      },
+      {
+        "id": "compute",
+        "prompt": "计算",
+        "answerId": "soc",
+        "success": "正确：U1 主控里有 CPU 和读卡控制器，负责运行与处理数据。",
+        "wrong": {
+          "card": "microSD 卡保存文件，不承担主控的计算任务。",
+          "slot": "卡槽只负责连接，不执行计算。",
+          "ram": "运行内存暂存数据；执行处理的是 U1 主控里的 CPU 与控制器。"
+        },
+        "sourceIds": [
+          "sch-v111-p03",
+          "sch-v111-p13"
+        ]
+      },
+      {
+        "id": "temp",
+        "prompt": "暂存",
+        "answerId": "ram",
+        "success": "正确：U10 运行内存在工作时临时存放数据；断电后临时副本会丢失。",
+        "wrong": {
+          "card": "卡保存文件，但读取时先被装进 U10 运行内存，方便处理器使用。",
+          "slot": "卡槽只是连接器，不暂存数据。",
+          "soc": "U1 负责处理，但“暂存正在使用的数据”的是 U10 运行内存。"
+        },
+        "sourceIds": [
+          "sch-v111-p14",
+          "sch-v111-p08"
+        ]
+      }
+    ]
+  },
+  "aliases": [
+    {
+      "id": "rk3566",
+      "aliases": [
+        "主控",
+        "主控芯片",
+        "SoC",
+        "处理器",
+        "CPU",
+        "RK3566",
+        "RK3566 主控"
+      ]
+    },
+    {
+      "id": "lpddr4",
+      "aliases": [
+        "运行内存",
+        "内存",
+        "RAM",
+        "LPDDR4",
+        "LPDDR4X"
+      ]
+    },
+    {
+      "id": "microsd-slot",
+      "aliases": [
+        "卡槽",
+        "microSD 卡槽",
+        "TF 卡槽",
+        "TF 卡座",
+        "存储卡槽"
+      ]
+    },
+    {
+      "id": "microsd-card",
+      "aliases": [
+        "卡",
+        "microSD 卡",
+        "TF 卡",
+        "存储卡"
+      ]
+    },
+    {
+      "id": "emmc-optional",
+      "aliases": [
+        "eMMC",
+        "板载存储",
+        "板载 eMMC",
+        "板载闪存"
+      ]
+    },
+    {
+      "id": "pmic-rk817",
+      "aliases": [
+        "电源管理",
+        "PMIC",
+        "RK817",
+        "电源管理芯片"
+      ]
+    },
+    {
+      "id": "buck-rk860",
+      "aliases": [
+        "降压电源",
+        "降压芯片",
+        "BUCK",
+        "RK860"
+      ]
+    },
+    {
+      "id": "usbc1-otg-power",
+      "aliases": [
+        "USB 2",
+        "USB2",
+        "OTG",
+        "USB_OTG",
+        "供电口"
+      ]
+    },
+    {
+      "id": "usbc2-usb3-host",
+      "aliases": [
+        "USB 3",
+        "USB3",
+        "USB3.0",
+        "USB 主机"
+      ]
+    },
+    {
+      "id": "hdmi-micro",
+      "aliases": [
+        "HDMI",
+        "micro HDMI",
+        "显示接口",
+        "显示输出"
+      ]
+    },
+    {
+      "id": "wifi-bt-ap6212",
+      "aliases": [
+        "WiFi",
+        "Wi-Fi",
+        "蓝牙",
+        "无线通信",
+        "AP6212"
+      ]
+    },
+    {
+      "id": "camera-fpc",
+      "aliases": [
+        "CSI",
+        "摄像头接口",
+        "摄像头"
+      ]
+    },
+    {
+      "id": "gpio-header",
+      "aliases": [
+        "GPIO",
+        "排针",
+        "扩展排针",
+        "CON1"
+      ]
+    },
+    {
+      "id": "clock-24mhz",
+      "aliases": [
+        "24MHz",
+        "24 MHz",
+        "Y1"
+      ]
+    },
+    {
+      "id": "clock-32khz",
+      "aliases": [
+        "32.768kHz",
+        "32.768 kHz",
+        "Y6"
+      ]
+    },
+    {
+      "id": "clock-wifi-26mhz",
+      "aliases": [
+        "26MHz",
+        "26 MHz",
+        "Y3"
+      ]
+    },
+    {
+      "id": "decoupling-soc",
+      "aliases": [
+        "去耦电容组",
+        "RK3566 去耦",
+        "U1 去耦电容"
+      ]
+    },
+    {
+      "id": "decoupling-ddr",
+      "aliases": [
+        "DDR 去耦",
+        "LPDDR4 去耦",
+        "内存去耦"
+      ]
+    }
+  ]
+}

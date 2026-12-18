@@ -1,5 +1,6 @@
 import type {
   BoardsIndex,
+  BeginnerGuideFile,
   EdgesFile,
   KnowledgeFile,
   LessonsFile,
@@ -36,7 +37,10 @@ export async function loadCatalog(base?: URL): Promise<BrowserCatalog> {
     for (const revision of board.revisions ?? []) {
       const dir = (name: string) =>
         dataUrl(`${revision.path}/${name}`, base);
-      const [inventory, sources, scene, edgesFile, lessonsFile, knowledgeFile] =
+      const beginnerPromise = revision.files.beginner
+        ? fetchJson<BeginnerGuideFile>(dir(revision.files.beginner))
+        : Promise.resolve(undefined);
+      const [inventory, sources, scene, edgesFile, lessonsFile, knowledgeFile, beginner] =
         await Promise.all([
           fetchJson<InventoryItem[]>(dir(revision.files.inventory)),
           fetchJson<SourceRecord[]>(dir(revision.files.sources)),
@@ -44,6 +48,7 @@ export async function loadCatalog(base?: URL): Promise<BrowserCatalog> {
           fetchJson<EdgesFile>(dir(revision.files.edges)),
           fetchJson<LessonsFile>(dir(revision.files.lessons)),
           fetchJson<KnowledgeFile>(dir(revision.files.knowledge)),
+          beginnerPromise,
         ]);
       revisions.push({
         revision,
@@ -53,6 +58,7 @@ export async function loadCatalog(base?: URL): Promise<BrowserCatalog> {
         edges: edgesFile.edges,
         lessons: lessonsFile.lessons,
         cards: knowledgeFile.cards,
+        ...(beginner ? { beginner } : {}),
       });
     }
   }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
 import type {
   BoardsIndex,
+  BeginnerGuideFile,
   EdgesFile,
   KnowledgeFile,
   LessonsFile,
@@ -48,7 +49,19 @@ export function loadRevisionFromDisk(
   const cards = readJson<KnowledgeFile>(
     join(dir, revision.files.knowledge),
   ).cards;
-  return { revision, inventory, sources, scene, edges, lessons, cards };
+  const beginner = revision.files.beginner
+    ? readJson<BeginnerGuideFile>(join(dir, revision.files.beginner))
+    : undefined;
+  return {
+    revision,
+    inventory,
+    sources,
+    scene,
+    edges,
+    lessons,
+    cards,
+    ...(beginner ? { beginner } : {}),
+  };
 }
 
 export function loadCatalogFromDisk(root: string): DiskCatalog {

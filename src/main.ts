@@ -30,6 +30,20 @@ import {
   type RenderContext,
 } from "./render";
 import { validateState } from "./validate";
+import {
+  BEGINNER_TERM_BY_ID,
+  advanceBeginnerSession,
+  beginnerStepId,
+  canBeginnerAdvance,
+  createBeginnerSession,
+  guideQuizPrompt,
+  guideSuppressesSelection,
+  isBeginnerQuizComplete,
+  previousBeginnerSession,
+  skipBeginnerStep,
+  type BeginnerSession,
+} from "./beginner";
+import { filterSearchOverlay } from "./beginnerRender";
 
 const appRoot = document.querySelector<HTMLDivElement>("#app")!;
 const dialog = document.querySelector<HTMLDialogElement>("#overlay")!;
@@ -42,6 +56,8 @@ let webgl2Available = false;
 let threeError: string | null = null;
 let stage3d: import("./three3d").BoardStage3D | null = null;
 let stage3dLoading = false;
+let beginnerSession: BeginnerSession | null = null;
+let guideReturnState: AppState | null = null;
 
 const mobileQuery = window.matchMedia("(max-width: 1020px)");
 
@@ -66,6 +82,7 @@ function context(): RenderContext {
     state: state as AppState,
     webglAvailable: webgl2Available,
     threeError,
+    beginner: beginnerSession,
   };
 }
 
@@ -83,7 +100,7 @@ function writeHash(replace = true): void {
 
 function setDialogKind(kind: string): void {
   dialog.dataset.kind = kind;
-  dialog.classList.toggle("is-sheet", kind === "detail" || kind === "catalog");
+  dialog.classList.toggle("is-sheet", kind === "detail" || kind === "catalog" || kind === "beginner");
 }
 
 function updateOverlay(show: boolean): void {
@@ -110,8 +127,9 @@ function showOverlay(next: Overlay, opener?: HTMLElement | null): void {
   }
   updateOverlay(true);
   if (dialog.open) {
+    const preferred = dialog.querySelector<HTMLElement>("[data-autofocus]");
     const close = dialog.querySelector<HTMLElement>(".dialog-close");
-    close?.focus({ preventScroll: true });
+    (preferred ?? close)?.focus({ preventScroll: true });
   }
 }
 
@@ -156,6 +174,20 @@ function normalizeStateForBrowser(next: AppState): AppState {
   return next;
 }
 
+function stageAnnotation():
+  | { beginner: boolean; showRefdes: boolean; suppressSelection: boolean }
+  | undefined {
+  if (!beginnerSession) return undefined;
+  const guide = currentData().beginner;
+  return {
+    beginner: true,
+    showRefdes: beginnerSession.showRefdes,
+    suppressSelection: Boolean(
+      guide && guideSuppressesSelection(beginnerSession, guide),
+    ),
+  };
+}
+
 function syncStage3D(): void {
   if (!state) return;
   const slot = appRoot.querySelector<HTMLElement>("[data-stage3d-slot]");
@@ -166,7 +198,7 @@ function syncStage3D(): void {
   if (stage3d) {
     if (stage3d.host.parentElement !== slot) slot.replaceChildren(stage3d.host);
     stage3d.setActive(true);
-    stage3d.update({ data: currentData(), state });
+    stage3d.update({ data: currentData(), state, annotation: stageAnnotation() });
     return;
   }
   if (stage3dLoading) return;
@@ -182,8 +214,11 @@ function syncStage3D(): void {
       const host = document.createElement("div");
       const created = new module.BoardStage3D(
         host,
-        { data: currentData(), state: state as AppState },
-        { onSelect: (id) => handleSelect(id, false, null) },
+        { data: currentData(), state: state as AppState, annotation: stageAnnotation() },
+        {
+          onSelect: (id) => handleSelect(id, false, null),
+          onSmallPartSelect: (refdes) => handleSmallPartSelect(refdes),
+        },
       );
       stage3d = created;
       stage3dLoading = false;
@@ -279,8 +314,270 @@ function withLiftFor3D(next: AppState): AppState {
   return { ...next, liftedId: liftTargetNodeId(currentData(), next.selection) };
 }
 
+function guideScope(): HTMLElement {
+  return dialog.open ? dialog : appRoot;
+}
+
+function focusGuideElement(selectors: string[]): void {
+  const scope = guideScope();
+  for (const selector of selectors) {
+    const element = scope.querySelector<HTMLElement>(selector);
+    if (
+      element &&
+      !("disabled" in element && (element as HTMLButtonElement).disabled)
+    ) {
+      element.focus({ preventScroll: true });
+      return;
+    }
+  }
+  const heading = scope.querySelector<HTMLElement>(".beginner-question");
+  heading?.focus({ preventScroll: true });
+}
+
+function focusGuideHeading(): void {
+  guideScope().querySelector<HTMLElement>(".beginner-question")?.focus({ preventScroll: true });
+}
+
+function revealGuideResult(): void {
+  guideScope()
+    .querySelector<HTMLElement>(".guide-feedback, .guide-success")
+    ?.scrollIntoView({ block: "nearest" });
+}
+
+function startBeginnerGuide(): void {
+  if (!state || beginnerSession) return;
+  if (!currentData().beginner) return;
+  guideReturnState = { ...state };
+  beginnerSession = createBeginnerSession();
+  if (overlay?.type === "welcome") dismissOverlay();
+  renderAll(false);
+  if (isMobile()) showOverlay({ type: "beginner" }, null);
+  focusGuideElement(['[data-action="guide-start-scene"]']);
+}
+
+function exitBeginnerGuide(): void {
+  if (!beginnerSession) return;
+  const restore = guideReturnState;
+  beginnerSession = null;
+  guideReturnState = null;
+  if (restore) state = { ...restore };
+  if (dialog.open || overlay) dismissOverlay();
+  renderAll(false);
+  const entry = appRoot.querySelector<HTMLElement>('[data-action="open-welcome"]');
+  entry?.focus({ preventScroll: true });
+}
+
+function guideFocusIdForSession(
+  session: BeginnerSession,
+  guide: NonNullable<RevisionData["beginner"]>,
+): string | null {
+  const stepId = beginnerStepId(session);
+  if (stepId === "scene") {
+    return session.roleIndex >= 0 ? guide.roles[session.roleIndex]?.focusId ?? null : null;
+  }
+  if (stepId === "card-slot") {
+    return session.cardSlotSeen ? guide.steps["card-slot"].answerFocusId ?? null : null;
+  }
+  if (stepId === "requester") {
+    return session.requesterCorrect ? guide.steps.requester.answerFocusId ?? null : null;
+  }
+  if (stepId === "runtime") {
+    return session.runtimeCorrect ? guide.steps.runtime.answerFocusId ?? null : null;
+  }
+  if (stepId === "quiz") {
+    const target = guide.quiz.targets.find((entry) => entry.id === session.quizSelected);
+    return target?.focusId ?? null;
+  }
+  return null;
+}
+
+function focusGuideForSession(session: BeginnerSession, guide: NonNullable<RevisionData["beginner"]>): void {
+  if (!state) return;
+  const id = guideFocusIdForSession(session, guide);
+  if (!id) return;
+  const next = selectItem(state, currentData(), id);
+  if (next !== state) state = next;
+}
+
+function applyGuideSelectOnly(id: string): void {
+  if (!state) return;
+  const next = selectItem(state, currentData(), id);
+  if (next === state) return;
+  state = next;
+  renderAll(false);
+}
+
+function handleGuideAnswer(id: string): void {
+  if (!state || !beginnerSession) return;
+  const data = currentData();
+  const guide = data.beginner;
+  if (!guide) return;
+  const stepId = beginnerStepId(beginnerSession);
+  if (stepId !== "card-slot" && stepId !== "requester" && stepId !== "runtime") {
+    applyGuideSelectOnly(id);
+    return;
+  }
+  const next = selectItem(state, data, id);
+  if (next === state) return;
+  state = next;
+  if (stepId === "card-slot") {
+    if (id === guide.steps["card-slot"].answerFocusId) {
+      beginnerSession = { ...beginnerSession, cardSlotSeen: true };
+    }
+  } else if (stepId === "requester") {
+    beginnerSession = {
+      ...beginnerSession,
+      requesterAttempt: id,
+      requesterCorrect: id === guide.steps.requester.answerFocusId,
+    };
+  } else {
+    beginnerSession = {
+      ...beginnerSession,
+      runtimeAttempt: id,
+      runtimeCorrect: id === guide.steps.runtime.answerFocusId,
+    };
+  }
+  renderAll(false);
+  const scope = guideScope();
+  const sameOption = scope.querySelector<HTMLElement>(
+    `[data-action="guide-answer"][data-id="${CSS.escape(id)}"]`,
+  );
+  if (sameOption && !("disabled" in sameOption && (sameOption as HTMLButtonElement).disabled)) {
+    sameOption.focus({ preventScroll: true });
+  } else {
+    focusGuideElement(['[data-action="guide-next"]']);
+  }
+  revealGuideResult();
+}
+
+function handleGuideQuizAnswer(targetId: string): void {
+  if (!state || !beginnerSession) return;
+  const data = currentData();
+  const guide = data.beginner;
+  if (!guide || beginnerStepId(beginnerSession) !== "quiz") return;
+  if (isBeginnerQuizComplete(beginnerSession, guide)) return;
+  const target = guide.quiz.targets.find((entry) => entry.id === targetId);
+  if (!target) return;
+  beginnerSession = { ...beginnerSession, quizSelected: targetId };
+  if (target.focusId) {
+    const next = selectItem(state, data, target.focusId);
+    if (next !== state) state = next;
+  }
+  renderAll(false);
+  const option = guideScope().querySelector<HTMLElement>(
+    `[data-action="guide-quiz-answer"][data-target="${CSS.escape(targetId)}"]`,
+  );
+  option?.focus({ preventScroll: true });
+  revealGuideResult();
+}
+
+function handleSmallPartSelect(refdes: string): void {
+  if (!state || !beginnerSession) return;
+  const data = currentData();
+  const guide = data.beginner;
+  if (!guide || beginnerStepId(beginnerSession) !== "small-parts") return;
+  const part = data.scene.smallParts?.find((entry) => entry.refdes === refdes);
+  if (!part || (part.kind !== "capacitor" && part.kind !== "resistor")) return;
+  beginnerSession = {
+    ...beginnerSession,
+    smallPicks: { ...beginnerSession.smallPicks, [part.kind]: refdes },
+    termId: null,
+  };
+  renderAll(false);
+  focusGuideHeading();
+  guideScope()
+    .querySelector<HTMLElement>(
+      `.small-pick-card[data-small-refdes="${CSS.escape(refdes)}"]`,
+    )
+    ?.scrollIntoView({ block: "nearest" });
+}
+
+function handleGuideNext(): void {
+  if (!state || !beginnerSession) return;
+  const guide = currentData().beginner;
+  if (!guide || !canBeginnerAdvance(beginnerSession, guide)) return;
+  beginnerSession = advanceBeginnerSession(beginnerSession, guide);
+  focusGuideForSession(beginnerSession, guide);
+  renderAll(false);
+  const scope = guideScope();
+  const next = scope.querySelector<HTMLElement>('[data-action="guide-next"]');
+  if (next && !("disabled" in next && (next as HTMLButtonElement).disabled)) {
+    next.focus({ preventScroll: true });
+  } else {
+    focusGuideHeading();
+  }
+}
+
+function handleGuidePrev(): void {
+  if (!state || !beginnerSession) return;
+  const guide = currentData().beginner;
+  if (!guide) return;
+  beginnerSession = previousBeginnerSession(beginnerSession, guide);
+  focusGuideForSession(beginnerSession, guide);
+  renderAll(false);
+  focusGuideElement(['[data-action="guide-next"]', '[data-action="guide-answer"]']);
+}
+
+function handleGuideSkip(): void {
+  if (!state || !beginnerSession) return;
+  const guide = currentData().beginner;
+  if (!guide) return;
+  beginnerSession = skipBeginnerStep(beginnerSession, guide);
+  focusGuideForSession(beginnerSession, guide);
+  renderAll(false);
+  focusGuideHeading();
+}
+
+function handleGuideRestart(): void {
+  if (!beginnerSession) return;
+  if (guideReturnState) state = { ...guideReturnState };
+  beginnerSession = createBeginnerSession();
+  renderAll(false);
+  focusGuideElement(['[data-action="guide-start-scene"]']);
+}
+
+function handleGuideContinueLesson(): void {
+  if (!state || !beginnerSession) return;
+  const data = currentData();
+  const base = guideReturnState ? { ...guideReturnState } : state;
+  beginnerSession = null;
+  guideReturnState = null;
+  if (dialog.open || overlay) dismissOverlay();
+  let next = goToStep(base, data, 0);
+  if (next.view === "3d") next = withLiftFor3D(next);
+  state = next;
+  renderAll(false);
+  if (isMobile()) showOverlay({ type: "detail" }, null);
+  else focusGuideElement(['.detail-title']);
+}
+
 function handleSelect(id: string, fromOverlay: boolean, sourceEl: Element | null): void {
   if (!state) return;
+  if (beginnerSession) {
+    const data = currentData();
+    const guide = data.beginner;
+    if (!guide) return;
+    const stepId = beginnerStepId(beginnerSession);
+    if (stepId === "card-slot" || stepId === "requester" || stepId === "runtime") {
+      handleGuideAnswer(id);
+      return;
+    }
+    if (stepId === "quiz") {
+      const target = guide.quiz.targets.find((entry) => entry.focusId === id);
+      if (target) handleGuideQuizAnswer(target.id);
+      else applyGuideSelectOnly(id);
+      return;
+    }
+    const next = selectItem(state, data, id);
+    if (next === state) return;
+    state = next;
+    if (stepId === "scene") {
+      const roleIndex = guide.roles.findIndex((role) => role.focusId === id);
+      if (roleIndex >= 0) beginnerSession = { ...beginnerSession, roleIndex };
+    }
+    renderAll(false);
+    return;
+  }
   const previousOverlay = dialog.dataset.kind;
   const focusSel = fromOverlay ? null : focusSnapshot();
   const canvasHadFocus = document.activeElement === stage3d?.canvas;
@@ -316,6 +613,138 @@ function handleAction(target: HTMLElement, event: Event): void {
   const action = target.getAttribute("data-action");
   const data = currentData();
   const fromOverlay = Boolean(target.closest("#overlay"));
+
+  if (action === "open-welcome") {
+    if (!data.beginner || beginnerSession) return;
+    showOverlay({ type: "welcome", screen: "home" }, target);
+    return;
+  }
+
+  if (action === "open-search") {
+    showOverlay({ type: "search" }, target);
+    return;
+  }
+
+  if (action === "welcome-start") {
+    startBeginnerGuide();
+    return;
+  }
+
+  if (action === "welcome-free") {
+    if (overlay?.type !== "welcome") return;
+    dismissOverlay();
+    state = selectItem(state, data, state.selection);
+    renderAll(false);
+    return;
+  }
+
+  if (action === "welcome-future" || action === "welcome-home") {
+    if (overlay?.type !== "welcome") return;
+    overlay = {
+      type: "welcome",
+      screen: action === "welcome-future" ? "future" : "home",
+    };
+    updateOverlay(false);
+    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+    return;
+  }
+
+  if (action === "guide-start-scene") {
+    if (!beginnerSession || !data.beginner) return;
+    beginnerSession = { ...beginnerSession, roleIndex: 0, termId: null };
+    focusGuideForSession(beginnerSession, data.beginner);
+    renderAll(false);
+    focusGuideElement(['[data-action="guide-next"]']);
+    return;
+  }
+
+  if (action === "guide-role") {
+    if (!beginnerSession || !data.beginner) return;
+    const index = Number(target.getAttribute("data-role-index"));
+    if (!Number.isInteger(index) || !data.beginner.roles[index]) return;
+    beginnerSession = { ...beginnerSession, roleIndex: index, termId: null };
+    focusGuideForSession(beginnerSession, data.beginner);
+    renderAll(false);
+    focusGuideElement([
+      `[data-action="guide-role"][data-role-index="${index}"]`,
+      '[data-action="guide-next"]',
+    ]);
+    return;
+  }
+
+  if (action === "guide-answer") {
+    const id = target.getAttribute("data-id");
+    if (id) handleGuideAnswer(id);
+    return;
+  }
+
+  if (action === "guide-quiz-answer") {
+    const targetId = target.getAttribute("data-target");
+    if (targetId) handleGuideQuizAnswer(targetId);
+    return;
+  }
+
+  if (action === "guide-pick-small") {
+    if (!beginnerSession || !data.beginner) return;
+    const kind = target.getAttribute("data-kind");
+    const refdes = target.getAttribute("data-refdes");
+    const part = data.scene.smallParts?.find((entry) => entry.refdes === refdes);
+    if (!part || (kind !== "capacitor" && kind !== "resistor") || part.kind !== kind) return;
+    handleSmallPartSelect(part.refdes);
+    return;
+  }
+
+  if (action === "guide-next") {
+    handleGuideNext();
+    return;
+  }
+  if (action === "guide-prev") {
+    handleGuidePrev();
+    return;
+  }
+  if (action === "guide-skip") {
+    handleGuideSkip();
+    return;
+  }
+  if (action === "guide-restart") {
+    handleGuideRestart();
+    return;
+  }
+  if (action === "guide-exit") {
+    exitBeginnerGuide();
+    return;
+  }
+  if (action === "guide-continue-lesson") {
+    handleGuideContinueLesson();
+    return;
+  }
+
+  if (action === "toggle-refdes") {
+    if (!beginnerSession) return;
+    beginnerSession = { ...beginnerSession, showRefdes: !beginnerSession.showRefdes };
+    renderAll(false);
+    focusGuideElement(['[data-action="toggle-refdes"]']);
+    return;
+  }
+
+  if (action === "open-term") {
+    if (!beginnerSession) return;
+    const termId = target.getAttribute("data-term");
+    if (!termId || !BEGINNER_TERM_BY_ID.has(termId)) return;
+    beginnerSession = { ...beginnerSession, termId };
+    renderAll(false);
+    focusGuideElement(['[data-action="close-term"]']);
+    return;
+  }
+
+  if (action === "close-term") {
+    if (!beginnerSession?.termId) return;
+    const termId = beginnerSession.termId;
+    beginnerSession = { ...beginnerSession, termId: null };
+    renderAll(false);
+    focusGuideElement([`[data-action="open-term"][data-term="${CSS.escape(termId)}"]`]);
+    return;
+  }
 
   if (action === "select") {
     const id = target.getAttribute("data-id");
@@ -442,6 +871,8 @@ function handleAction(target: HTMLElement, event: Event): void {
 
   if (action === "reset") {
     if (overlay) dismissOverlay();
+    beginnerSession = null;
+    guideReturnState = null;
     state = normalizeStateForBrowser(resetState(data));
     stage3d?.resetView();
     const focusSel = focusSnapshot();
@@ -465,6 +896,10 @@ function handleClick(event: MouseEvent): void {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
+  if (state && event.key === "Escape" && !dialog.open && beginnerSession) {
+    exitBeginnerGuide();
+    return;
+  }
   if (state && event.key === "Escape" && !dialog.open && state.mode === "free") {
     const keptView = state.view;
     state = normalizeStateForBrowser({ ...resetState(currentData()), view: keptView });
@@ -490,6 +925,17 @@ function attachListeners(): void {
       handleAction(input, event);
     }
   });
+  document.addEventListener("input", (event) => {
+    const input = event.target;
+    if (
+      input instanceof HTMLInputElement &&
+      input.matches('[data-action="search-input"]') &&
+      dialog.open &&
+      overlay?.type === "search"
+    ) {
+      filterSearchOverlay(dialog, input.value);
+    }
+  });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
@@ -499,11 +945,22 @@ function attachListeners(): void {
     if (dialog.open) return;
     const opener = dialogOpener;
     const hadOverlay = overlay !== null;
+    const wasGuide = overlay?.type === "beginner" && beginnerSession !== null;
     overlay = null;
     dialogOpener = null;
     dialog.innerHTML = "";
     dialog.removeAttribute("aria-label");
     setDialogKind("");
+    if (wasGuide) {
+      const restore = guideReturnState;
+      beginnerSession = null;
+      guideReturnState = null;
+      if (restore) state = { ...restore };
+      renderAll(false);
+      const entry = appRoot.querySelector<HTMLElement>('[data-action="open-welcome"]');
+      entry?.focus({ preventScroll: true });
+      return;
+    }
     if (hadOverlay && opener?.isConnected) {
       opener.focus({ preventScroll: true });
     }
@@ -516,12 +973,21 @@ function attachListeners(): void {
     next = normalizeStateForBrowser(next);
     if (validateState(next, data).length > 0) next = normalizeStateForBrowser(base);
     if (JSON.stringify(next) === JSON.stringify(state)) return;
+    beginnerSession = null;
+    guideReturnState = null;
     if (dialog.open || overlay) dismissOverlay();
     state = next;
     renderAll(false);
   });
   mobileQuery.addEventListener("change", () => {
-    if (!isMobile() && dialog.open && overlay?.type === "detail") dialog.close();
+    if (isMobile()) {
+      if (beginnerSession && !dialog.open) showOverlay({ type: "beginner" }, null);
+    } else if (dialog.open && overlay?.type === "beginner") {
+      dismissOverlay();
+      renderAll(false);
+    } else if (dialog.open && overlay?.type === "detail") {
+      dialog.close();
+    }
   });
 }
 
@@ -538,6 +1004,7 @@ function escapeText(value: string): string {
 
 async function boot(): Promise<void> {
   appRoot.innerHTML = `<div class="boot"><div class="boot-mark" aria-hidden="true"></div><p>正在读取板卡台账…</p></div>`;
+  const hadInitialDeepLink = location.hash !== "" && location.hash !== "#";
   webgl2Available = supportsWebGL2();
   catalog = await loadCatalog();
   const { index } = catalog;
@@ -556,7 +1023,11 @@ async function boot(): Promise<void> {
   attachListeners();
   renderAll(false);
   writeHash();
-  if (isMobile()) {
+  if (!hadInitialDeepLink && data.beginner) {
+    // Bare first open offers the three beginner entries. A real state hash is a
+    // deep link and always lands directly on the requested board face.
+    showOverlay({ type: "welcome", screen: "home" }, null);
+  } else if (isMobile()) {
     // Mobile: the selected explanation is a bottom sheet on first open.
     showOverlay({ type: "detail" }, null);
   }

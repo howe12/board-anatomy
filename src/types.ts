@@ -99,6 +99,8 @@ export interface RevisionFiles {
   edges: string;
   lessons: string;
   knowledge: string;
+  /** Optional T03A zero-background guide facts for this revision. */
+  beginner?: string;
 }
 
 export interface RevisionEntry {
@@ -374,6 +376,101 @@ export interface RevisionData {
   edges: BoardEdge[];
   lessons: Lesson[];
   cards: KnowledgeCard[];
+  beginner?: BeginnerGuideFile;
+}
+
+export type BeginnerStepId =
+  | "scene"
+  | "card-slot"
+  | "requester"
+  | "runtime"
+  | "small-parts"
+  | "quiz";
+
+export interface BeginnerRoleFact {
+  id: string;
+  label: string;
+  body: string;
+  focusId: string;
+  sourceIds: string[];
+}
+
+export interface BeginnerStepFact {
+  question: string;
+  lead: string;
+  sourceIds: string[];
+  actionLabel?: string;
+  /** The inventory item the guide asks the learner to select, if any. */
+  answerFocusId?: string;
+  /** Explanations keyed by the wrongly selected inventory id. */
+  wrong?: Record<string, string>;
+  successTitle?: string;
+  success?: string;
+  deep?: string;
+  powerOff?: string;
+}
+
+export interface BeginnerSocPart {
+  id: string;
+  label: string;
+  text: string;
+}
+
+export interface BeginnerSmallPartSample {
+  refdes: string;
+  kind: SmallPartKind;
+  categoryLabel: string;
+  evidenceLevel: "verified" | "category-only";
+  commonPurpose: string;
+  evidence: string;
+  sourceIds: string[];
+}
+
+export interface BeginnerSmallPartCopy {
+  whyMany: string;
+  missingOne: string;
+}
+
+export interface BeginnerQuizTarget {
+  id: string;
+  label: string;
+  short: string;
+  focusId: string | null;
+  sourceIds: string[];
+}
+
+export interface BeginnerQuizPrompt {
+  id: string;
+  prompt: string;
+  answerId: string;
+  success: string;
+  wrong: Record<string, string>;
+  sourceIds: string[];
+}
+
+export interface BeginnerAlias {
+  id: string;
+  aliases: string[];
+}
+
+/** Optional per-revision T03A content. Generic terms/examples live outside board data. */
+export interface BeginnerGuideFile {
+  schemaVersion: 1;
+  id: string;
+  title: string;
+  kicker: string;
+  intro: string;
+  disclaimer: string;
+  roles: BeginnerRoleFact[];
+  steps: Record<BeginnerStepId, BeginnerStepFact>;
+  socInternal: BeginnerSocPart[];
+  smallPartSamples: BeginnerSmallPartSample[];
+  smallPartCopy: BeginnerSmallPartCopy;
+  quiz: {
+    targets: BeginnerQuizTarget[];
+    prompts: BeginnerQuizPrompt[];
+  };
+  aliases: BeginnerAlias[];
 }
 
 export interface CatalogData {
