@@ -27,6 +27,15 @@
         "x": 5,
         "y": -1.5,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 2.0,
+        "heightStatus": "teaching",
+        "liftMm": 5.0,
+        "liftStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "fixture",
+        "note": "Synthetic fixture geometry; not hardware-derived."
       }
     },
     {
@@ -53,6 +62,15 @@
         "x": 15,
         "y": -1.5,
         "align": "middle"
+      },
+      "model3d": {
+        "heightMm": 2.0,
+        "heightStatus": "teaching",
+        "liftMm": 5.0,
+        "liftStatus": "teaching",
+        "materialKey": "chipEpoxy",
+        "group": "fixture",
+        "note": "Synthetic fixture geometry; not hardware-derived."
       }
     }
   ],
@@ -92,5 +110,11 @@
         "weight": 700
       }
     ]
+  },
+  "view3d": {
+    "boardThicknessMm": 1.0,
+    "boardThicknessStatus": "teaching",
+    "boardCornerRadiusMm": 0.8,
+    "note": "Synthetic fixture thickness."
   }
 }

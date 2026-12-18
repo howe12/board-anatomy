@@ -43,5 +43,8 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: false,
+    // The lazy Three.js presentation chunk is ~620 kB raw / ~155 kB gzip;
+    // the 2D entry never imports it. See docs/T03-DESIGN.md.
+    chunkSizeWarningLimit: 750,
   },
 });

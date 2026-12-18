@@ -2,7 +2,13 @@
 
 **为什么板上已经有存储，还需要一颗内存？** 从 Radxa ZERO 3W 开始，点击板上的器件，拆开看它的位置，再跟着一次程序加载，看数据经过谁、谁在发命令、谁负责供电。
 
-T02 已把第一张可交互的二维学习页做出来：Radxa ZERO 3W V1.11 文档版，正面/背面定位、模块目录、U1/U10/J6 教学卡、依据台账、eMMC 选装配置和五步首课。T03 的三维转动、拆解/回装仍待实现，T04 的连续时间轴、断电练习与测验尚未进入；本仓库不部署、不操作真机。
+T01 与 T02 已合入 `main`（2026-12-18，合并后 `c0b9bd2`；T02-R1 复审通过）：第一张可交互二维学习页包含 Radxa ZERO 3W V1.11 文档版的正背定位、模块目录、U1/U10/J6 教学卡、依据台账、eMMC 选装配置和五步首课。T03 三维学习页已在 PR #4 实现并合入 `main`：Three.js 整板、三核心几何抬升/回装、翻面/转动/缩放、2D/3D 切换与无 WebGL2 回退。站点已发布到 GitHub Pages；T04 的连续时间轴、断电练习与测验尚未进入。本仓库不操作真机。
+
+## 在线访问
+
+[https://howe12.github.io/board-anatomy/](https://howe12.github.io/board-anatomy/)
+
+这是 `main` 的纯静态 GitHub Pages 站点（基础路径 `/board-anatomy/`）。`.github/workflows/deploy-pages.yml` 在 `main` push 或手动触发时先校验、构建，再发布 `dist/`；视图/选中项/课程状态在 URL hash 中，无需服务端路由。部署方式、手动触发与回滚见 [GitHub Pages 部署说明](docs/DEPLOYMENT.md)。
 
 ## 本地运行
 
@@ -49,7 +55,7 @@ npm run test:e2e                      # 桌面/手机交互、键盘、子路径
 npm run screenshots                   # 重拍 docs/screenshots/ 里的验收截图
 ```
 
-可用 `PREVIEW_URL` 覆盖预览地址，用 `EDGE_PATH` 指定 Edge 可执行文件。浏览器检查与截图是本地自测，不在 CI 中跑；CI 执行安装、检查、单测、构建与 T01 两个校验。
+可用 `PREVIEW_URL` 覆盖预览地址（例如把检查指向线上 Pages 站点），用 `EDGE_PATH` 指定 Edge 可执行文件。浏览器检查与截图是本地自测，不在 CI 中跑；CI 执行安装、检查、单测、构建与 T01 两个校验；Pages 部署工作流还会构建并上传站点产物。
 
 ## 数据与实现边界
 
@@ -57,13 +63,14 @@ npm run screenshots                   # 重拍 docs/screenshots/ 里的验收截
 - `boardFrame.width = 65.014476 mm` 是 T01 位号图的同一基准 W：背视只对显示层做一次 `x′ = W − x`。公称 65×30 mm 与 DXF 外框 65.001648×30.005528 mm 的差记录在数据与测试中。
 - 坐标、器件存在性和型号以台账为准；外形、颜色、圆角、器件大小和卡槽绘形是自绘教学示意，不是结构尺寸或实测回执。U10 的具体颗粒型号、J6 的插卡方向仍为 unknown。
 - 外接 microSD 卡没有板载坐标，只在“全部模块”里作为目录说明出现；不会画进板图。`emmc-optional`（U24）随“板载 eMMC”配置出现/消失，取消时选中状态回到 U10。外接卡不计作板载芯片。
-- 首课固定前提是卡已初始化且所需内容尚未缓存；它是简化的按需分段读取，不含连续时间轴、断电练习或测验。连线只存在数据与文案里，路径均为逻辑示意，没有声称实际布线或耗时。T02 不渲染三维、不做回装动画。
+- 首课固定前提是卡已初始化且所需内容尚未缓存；它是简化的按需分段读取，不含连续时间轴、断电练习或测验。连线只存在数据与文案里，路径均为逻辑示意，没有声称实际布线或耗时。T02 的二维页仍是回退路径；三维与回装动画属于 T03。
 - 独立的两节点测试板在 `tests/fixtures/two-node/`，只供校验器和渲染器证明无板名依赖，不在 `boards/index.json` 或构建产物目录中。
 - 其他器件未编写三核心之外的完整教学卡：选中时展示 T01 台账已知字段和说明，完整见各自 `sourceIds` 的依据弹层。来源链接指向外部官方或规范页面，离线时无法打开。
 
 ## 参考
 
 - [执行约定](AGENTS.md) · [T02 任务书与设计稿](docs/T02.md) · [T02 实现验证记录](docs/T02-verification.md)
+- [项目进度](docs/PROGRESS.md) · [T03 前期技术调研](docs/T03-RESEARCH.md) · [T03 详细设计提案](docs/T03-DESIGN.md) · [T03 实现验证记录](docs/T03-verification.md) · [GitHub Pages 部署说明](docs/DEPLOYMENT.md)
 - [交互设计](docs/EXPERIENCE.md) · [多板架构](docs/ARCHITECTURE.md) · [交付计划](docs/ROADMAP.md)
 
 首个教学参考版暂选 ZERO 3W V1.11。用户实板版本尚未确认。MicroDuck 作为后续应用案例，单独加载。

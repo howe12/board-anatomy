@@ -2,6 +2,8 @@
 
 按顺序执行，上一项合并后进入下一项。每行对应一个可单独验收的 PR。
 
+> 2026-12-18：T01、T02 已按 PR #1 → #2 → #3 以 merge commit 合入 main（合并后 `c0b9bd2`）；T02-R1 复审通过。T03 三维学习页已随 PR #4 合入 main，并由 GitHub Actions 发布到 [GitHub Pages](https://howe12.github.io/board-anatomy/)；[部署说明](DEPLOYMENT.md)。T04 未开始。详见 [项目进度](PROGRESS.md)。
+
 | 任务 | 工作与输入 | 通过标准 |
 |---|---|---|
 | T01 | [核对资料](T01.md) | 核心三件定位可追溯，区分版本与选配，提交缺口清单 |

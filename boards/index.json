@@ -97,7 +97,8 @@
               "brief-1.12"
             ],
             "notes": "width 为 T01 位号图外接框宽度（也是背面镜像用的同一 W）。nominal 与 DXF 的差是绘图取整，不是制造公差。"
-          }
+          },
+          "defaultView": "3d"
         }
       ]
     }

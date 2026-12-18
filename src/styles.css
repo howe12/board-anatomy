@@ -552,6 +552,56 @@ a {
   box-shadow: inset 0 1px 2px rgba(10, 80, 74, 0.045);
 }
 
+.stage-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(226, 244, 240, 0.82);
+  border: 1px solid rgba(196, 227, 221, 0.9);
+  box-shadow: inset 0 1px 2px rgba(10, 80, 74, 0.04);
+}
+
+.view-toggle button {
+  min-width: 75px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #276762;
+  font-size: 14px;
+  font-weight: 720;
+  line-height: 1;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.view-toggle button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.55);
+  color: #0b4b48;
+}
+
+.view-toggle button[aria-pressed="true"] {
+  background: var(--teal-deep);
+  color: #fff;
+  box-shadow: 0 5px 13px rgba(12, 75, 72, 0.19);
+}
+
+.view-toggle button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .side-toggle button {
   min-width: 76px;
   min-height: 38px;
@@ -584,6 +634,219 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.stage-3d-slot {
+  position: relative;
+  overflow: visible;
+}
+
+.stage-3d-slot::before,
+.stage-3d-slot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 74%;
+  aspect-ratio: 1.62;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 157, 138, 0.14);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-3d-slot::after {
+  width: 61%;
+  border-style: dashed;
+  border-color: rgba(15, 157, 138, 0.15);
+}
+
+.stage3d-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stage3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  outline: none;
+}
+
+.stage3d-canvas:active {
+  cursor: grabbing;
+}
+
+.stage3d-canvas:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+
+.stage3d-label-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stage3d-label {
+  position: absolute;
+  display: none;
+  margin: 0;
+  color: rgba(223, 248, 241, 0.9);
+  font-family: var(--font-display);
+  font-size: clamp(12px, 1.05vw, 16px);
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(2, 26, 23, 0.55);
+  pointer-events: none;
+  will-change: left, top;
+}
+
+.stage3d-label.is-hovered {
+  color: #ffffff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.62);
+}
+
+.stage3d-label.is-selected {
+  z-index: 2;
+  padding: 2px 6px;
+  border: 1px solid #f4b8a8;
+  border-radius: 6px;
+  color: #c73a22;
+  background: rgba(255, 248, 245, 0.97);
+  box-shadow: 0 4px 11px rgba(12, 65, 60, 0.17);
+  font-size: clamp(13px, 1.08vw, 17px);
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.stage3d-probe {
+  position: absolute;
+  display: none;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.stage3d-leaders {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.stage3d-leader-line {
+  display: none;
+  stroke: var(--coral);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.stage3d-leader-dot {
+  display: none;
+  fill: var(--coral);
+  stroke: #fff4ee;
+  stroke-width: 1.4;
+}
+
+.stage3d-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  color: #3b716e;
+  font-size: 14px;
+  font-weight: 650;
+  background: rgba(246, 253, 252, 0.62);
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.stage3d-meta {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  position: relative;
+  z-index: 4;
+  margin-top: -1px;
+}
+
+.stage3d-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #567a79;
+  letter-spacing: 0.01em;
+}
+
+.stage3d-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stage3d-action {
+  min-height: 31px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #23625f;
+  font-size: 12px;
+  font-weight: 680;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.stage3d-action:hover:not(:disabled) {
+  background: #fff;
+  border-color: #92cbc2;
+}
+
+.stage3d-return:not(:disabled) {
+  background: var(--teal-deep);
+  border-color: var(--teal-deep);
+  color: #fff;
+}
+
+.stage3d-return:hover:not(:disabled) {
+  background: var(--teal-dark);
+}
+
+.stage3d-action:disabled {
+  opacity: 0.36;
+}
+
+.stage-fallback-note {
+  margin: 0;
+  max-width: 440px;
+  padding: 5px 11px;
+  border: 1px solid #f2c8ba;
+  border-radius: 8px;
+  background: #fff4ef;
+  color: #874d3e;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
 }
 
 .board-svg {
@@ -2158,11 +2421,37 @@ dialog#overlay.is-sheet::backdrop {
     padding: 3px;
   }
 
+  .stage-toolbar {
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .view-toggle {
+    padding: 3px;
+  }
+
+  .view-toggle button {
+    min-width: 77px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
   .side-toggle button {
     min-height: 44px;
     min-width: 86px;
     padding: 0 23px;
     font-size: 16px;
+  }
+
+  .stage3d-action {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .stage3d-hint {
+    font-size: 11.5px;
   }
 
   .board-wrap {

@@ -24,10 +24,10 @@ await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({
   executablePath: edgePath,
   headless: true,
-  args: ["--disable-gpu", "--hide-scrollbars"],
+  args: ["--hide-scrollbars"],
 });
 
-async function openPage(width, height, mobile = false, hash = "") {
+async function openPage(width, height, mobile = false, hash = "", waitSelector = ".board-svg") {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 1,
@@ -40,7 +40,7 @@ async function openPage(width, height, mobile = false, hash = "") {
     if (message.type() === "error") console.error("CONSOLE", message.text());
   });
   await page.goto(baseUrl + hash, { waitUntil: "networkidle" });
-  await page.waitForSelector(".board-svg");
+  await page.waitForSelector(waitSelector);
   await page.evaluate(() => document.fonts.ready);
   return { context, page };
 }
@@ -52,7 +52,7 @@ async function snap(page, name) {
 }
 
 {
-  const { context, page } = await openPage(1280, 720);
+  const { context, page } = await openPage(1280, 720, false, "#view=2d");
   await snap(page, "t02-desktop-1280x720-u10.png");
   await page
     .locator('.catalog-panel [data-action="select"][data-id="microsd-slot"]')
@@ -64,13 +64,13 @@ async function snap(page, name) {
 }
 
 {
-  const { context, page } = await openPage(1600, 960);
+  const { context, page } = await openPage(1600, 960, false, "#view=2d");
   await snap(page, "t02-desktop-1600x960-u10.png");
   await context.close();
 }
 
 {
-  const { context, page } = await openPage(390, 844, true);
+  const { context, page } = await openPage(390, 844, true, "#view=2d");
   await page.waitForSelector("dialog#overlay[open] .detail-sheet");
   await page.waitForTimeout(120);
   await snap(page, "t02-mobile-390x844-detail-u10.png");
@@ -78,13 +78,74 @@ async function snap(page, name) {
 }
 
 for (const [hash, name, stepId] of [
-  ["#t=0", "t02-mobile-390x844-step1-detect.png", "detect-card"],
-  ["#t=2", "t02-mobile-390x844-step3-card-data.png", "card-returns"],
+  ["#view=2d&t=0", "t02-mobile-390x844-step1-detect.png", "detect-card"],
+  ["#view=2d&t=2", "t02-mobile-390x844-step3-card-data.png", "card-returns"],
 ]) {
   const { context, page } = await openPage(390, 844, true, hash);
   await page.waitForSelector(`dialog#overlay[open] .drawer-step[data-step-id="${stepId}"]`);
   await page.waitForTimeout(120);
   await snap(page, name);
+  await context.close();
+}
+
+/* T03: the same page data rendered by the Three.js stage. */
+{
+  const { context, page } = await openPage(
+    1280,
+    720,
+    false,
+    "#view=3d",
+    '.stage3d-host[data-ready="true"]',
+  );
+  await page.locator('.catalog-panel [data-action="select"][data-id="lpddr4"]').click();
+  await page.waitForFunction(
+    () => document.querySelector(".stage3d-host")?.getAttribute("data-lifted-id") === "lpddr4",
+  );
+  await page.waitForTimeout(520);
+  await snap(page, "t03-desktop-1280x720-u10-lifted.png");
+  await page.locator('.catalog-panel [data-action="select"][data-id="microsd-slot"]').click();
+  await page.waitForFunction(
+    () => document.querySelector(".stage3d-host")?.getAttribute("data-lifted-id") === "microsd-slot",
+  );
+  await page.waitForTimeout(760);
+  await snap(page, "t03-desktop-1280x720-back-j6-lifted.png");
+  await context.close();
+}
+
+{
+  const { context, page } = await openPage(
+    1600,
+    960,
+    false,
+    "#view=3d",
+    '.stage3d-host[data-ready="true"]',
+  );
+  await page.locator('.catalog-panel [data-action="select"][data-id="lpddr4"]').click();
+  await page.waitForTimeout(520);
+  await snap(page, "t03-desktop-1600x960-u10-lifted.png");
+  await context.close();
+}
+
+{
+  const { context, page } = await openPage(
+    390,
+    844,
+    true,
+    "#view=3d",
+    '.stage3d-host[data-ready="true"]',
+  );
+  await page.waitForSelector("dialog#overlay[open] .detail-sheet");
+  await page.waitForTimeout(250);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector("#overlay")?.open === false);
+  const probe = await page.locator('.stage3d-probe[data-probe-id="lpddr4"]').boundingBox();
+  if (probe) await page.mouse.click(probe.x + 0.5, probe.y + 0.5);
+  await page.waitForSelector("dialog#overlay[open] .detail-sheet");
+  await page.waitForFunction(
+    () => document.querySelector(".stage3d-host")?.getAttribute("data-lifted-id") === "lpddr4",
+  );
+  await page.waitForTimeout(520);
+  await snap(page, "t03-mobile-390x844-u10-lifted-detail.png");
   await context.close();
 }
 

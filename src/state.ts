@@ -126,6 +126,8 @@ export function getInitialState(data: RevisionData): AppState {
     lesson: data.revision.defaultLessonId,
     t: data.revision.defaultStep,
     side: data.revision.defaultSide,
+    view: data.revision.defaultView ?? "2d",
+    liftedId: null,
     cameraOverride: null,
   };
 }
@@ -146,6 +148,7 @@ export function selectItem(
     mode: "free",
     selection: id,
     side,
+    liftedId: null,
     cameraOverride: null,
   };
 }
@@ -164,6 +167,7 @@ export function goToStep(
     t: stepIndex,
     selection: step.focusId,
     side: step.side,
+    liftedId: null,
     cameraOverride: null,
   };
 }
@@ -193,7 +197,30 @@ export function enterLessonFromFree(state: AppState, data: RevisionData): AppSta
 }
 
 export function setSide(state: AppState, side: BoardSide): AppState {
-  return { ...state, side, mode: "free", cameraOverride: null };
+  return { ...state, side, mode: "free", liftedId: null, cameraOverride: null };
+}
+
+export function setView(state: AppState, view: "2d" | "3d"): AppState {
+  return { ...state, view, liftedId: null, cameraOverride: null };
+}
+
+/**
+ * Map a selected inventory id to the scene node that can actually be lifted.
+ * T03 only gives liftMm to U1/U10/J6; a logical child such as sdmmc0-host
+ * borrows its parent SoC's geometry and does not create a second fake chip.
+ */
+export function liftTargetNodeId(data: RevisionData, id: string): string | null {
+  const node = data.scene.nodes.find((entry) => entry.id === id);
+  if (node?.geometry && node.model3d?.liftMm && node.model3d.liftMm > 0) {
+    return node.id;
+  }
+  if (node?.parentId) {
+    const parent = data.scene.nodes.find((entry) => entry.id === node.parentId);
+    if (parent?.geometry && parent.model3d?.liftMm && parent.model3d.liftMm > 0) {
+      return parent.id;
+    }
+  }
+  return null;
 }
 
 export function setVariant(
@@ -213,6 +240,7 @@ export function setVariant(
         variant,
         selection: step?.focusId ?? data.revision.defaultSelectionId,
         side: step?.side ?? data.revision.defaultSide,
+        liftedId: null,
       };
     }
     return {
@@ -221,9 +249,10 @@ export function setVariant(
       selection: data.revision.defaultSelectionId,
       side: data.revision.defaultSide,
       mode: "free",
+      liftedId: null,
     };
   }
-  return { ...state, variant };
+  return { ...state, variant, liftedId: null };
 }
 
 export function resetState(data: RevisionData): AppState {
@@ -263,6 +292,7 @@ export function serializeHash(state: AppState): string {
     lesson: state.lesson,
     t: String(state.t),
     side: state.side,
+    view: state.view,
   });
   return `#${params.toString()}`;
 }
@@ -288,12 +318,17 @@ export function stateFromHash(
   const mode = params.get("mode") === "free" || params.get("mode") === "lesson"
     ? (params.get("mode") as "free" | "lesson")
     : base.mode;
+  const viewParam = params.get("view");
+  const view: "2d" | "3d" =
+    viewParam === "2d" || viewParam === "3d" ? viewParam : base.view;
   let next: AppState = {
     ...base,
     variant,
     lesson: lessonId,
     mode,
     side,
+    view,
+    liftedId: null,
   };
   if (mode === "lesson") {
     const rawTParam = params.get("t");
