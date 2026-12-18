@@ -38,6 +38,19 @@ const GEOMETRY_KINDS = new Set([
 const BLOCK_KEYS = new Set(["purpose", "missing", "io", "collaborators"]);
 const MODEL_STATUSES = new Set(["verified", "inferred", "teaching", "unknown"]);
 const MATERIAL_KEY_SET = new Set<string>(MATERIAL_KEYS);
+const SMALL_PART_KINDS = new Set([
+  "resistor",
+  "capacitor",
+  "inductor",
+  "diode",
+  "transistor",
+  "ferriteBead",
+  "led",
+  "crystal",
+  "ic",
+  "connector",
+  "antenna",
+]);
 
 const nonEmpty = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
@@ -369,6 +382,97 @@ export function validateScene(
     }
     if (!MODEL_STATUSES.has(scene.view3d.boardThicknessStatus)) {
       errors.push("scene: bad 3D board thickness status");
+    }
+    if (scene.view3d.silk !== undefined) {
+      if (!Array.isArray(scene.view3d.silk)) {
+        errors.push("scene: view3d.silk must be an array");
+      } else {
+        for (const entry of scene.view3d.silk) {
+          if (!nonEmpty(entry.text)) errors.push("scene: 3D silk text empty");
+          if (
+            !finite(entry.x) ||
+            !finite(entry.y) ||
+            entry.x < 0 ||
+            entry.x > frame.width ||
+            entry.y < 0 ||
+            entry.y > frame.height
+          ) {
+            errors.push(`scene: 3D silk ${entry.text} outside board frame`);
+          }
+          if (!finite(entry.size) || entry.size <= 0) {
+            errors.push(`scene: 3D silk ${entry.text} has bad size`);
+          }
+          if (entry.side !== "top" && entry.side !== "bottom") {
+            errors.push(`scene: 3D silk ${entry.text} has bad side`);
+          }
+          if (entry.rotate !== undefined && !finite(entry.rotate)) {
+            errors.push(`scene: 3D silk ${entry.text} has bad rotate`);
+          }
+        }
+      }
+    }
+  }
+  if (scene.smallParts !== undefined) {
+    if (!Array.isArray(scene.smallParts)) {
+      errors.push("scene: smallParts must be an array");
+    } else {
+      const refs = new Set<string>();
+      const modeledRefs = new Set(
+        inventory
+          .filter((item) => {
+            const node = scene.nodes.find((candidate) => candidate.id === item.id);
+            return Boolean(node?.geometry && node.model3d && item.refdes);
+          })
+          .map((item) => item.refdes),
+      );
+      for (const part of scene.smallParts) {
+        if (!nonEmpty(part.refdes)) {
+          errors.push("scene: small part missing refdes");
+          continue;
+        }
+        if (refs.has(part.refdes)) {
+          errors.push(`scene: small part refdes duplicated: ${part.refdes}`);
+        }
+        refs.add(part.refdes);
+        if (modeledRefs.has(part.refdes)) {
+          errors.push(`scene: small part refdes duplicates a modeled node: ${part.refdes}`);
+        }
+        if (part.side !== "top" && part.side !== "bottom") {
+          errors.push(`scene small part ${part.refdes}: bad side`);
+        }
+        if (
+          !finite(part.x) ||
+          !finite(part.y) ||
+          part.x < 0 ||
+          part.x > frame.width ||
+          part.y < 0 ||
+          part.y > frame.height
+        ) {
+          errors.push(`scene small part ${part.refdes}: anchor outside board frame`);
+        }
+        for (const key of ["widthMm", "lengthMm", "thicknessMm"] as const) {
+          if (!finite(part[key]) || part[key] <= 0) {
+            errors.push(`scene small part ${part.refdes}: bad ${key}`);
+          }
+        }
+        if (!finite(part.rotationDeg)) {
+          errors.push(`scene small part ${part.refdes}: bad rotationDeg`);
+        }
+        if (!SMALL_PART_KINDS.has(part.kind)) {
+          errors.push(`scene small part ${part.refdes}: bad kind ${String(part.kind)}`);
+        }
+        if (!MODEL_STATUSES.has(part.sizeStatus)) {
+          errors.push(`scene small part ${part.refdes}: bad sizeStatus`);
+        }
+        if (!Array.isArray(part.sourceIds) || part.sourceIds.length === 0) {
+          errors.push(`scene small part ${part.refdes}: sourceIds empty`);
+        }
+        for (const sid of part.sourceIds ?? []) {
+          if (sourceIds && !sourceIds.has(sid)) {
+            errors.push(`scene small part ${part.refdes}: unknown sourceId ${sid}`);
+          }
+        }
+      }
     }
   }
   for (const item of inventory) {

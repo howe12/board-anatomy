@@ -8,6 +8,8 @@ import type {
   MaterialKey,
   RevisionData,
   SceneNode,
+  SceneSmallPart,
+  SmallPartKind,
 } from "./types";
 import { isSceneNodeDrawable, isItemListed } from "./validate";
 import { getSelectedNode } from "./state";
@@ -69,6 +71,43 @@ const FOCUS_COLOR = 0xff5a3c;
 const FLIP_DURATION_MS = 420;
 const LIFT_UP_DURATION_MS = 260;
 const LIFT_DOWN_DURATION_MS = 200;
+
+const SMALL_PART_LABELS: Record<SmallPartKind, string> = {
+  resistor: "电阻",
+  capacitor: "电容",
+  inductor: "电感",
+  diode: "二极管",
+  transistor: "晶体管",
+  ferriteBead: "磁珠",
+  led: "LED",
+  crystal: "晶振",
+  ic: "小芯片",
+  connector: "连接器",
+  antenna: "印刷天线",
+};
+
+const SMALL_PART_COLORS: Record<SmallPartKind, number> = {
+  resistor: 0x202624,
+  capacitor: 0xb39a72,
+  inductor: 0x8d9691,
+  diode: 0x1f2825,
+  transistor: 0x202826,
+  ferriteBead: 0x8b9891,
+  led: 0xd8d9c9,
+  crystal: 0xc4cfcb,
+  ic: 0x1b2423,
+  connector: 0xaebbb6,
+  antenna: 0xb5934c,
+};
+
+const SMALL_PART_TERMINALS: ReadonlySet<SmallPartKind> = new Set([
+  "resistor",
+  "capacitor",
+  "inductor",
+  "diode",
+  "ferriteBead",
+  "led",
+]);
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -180,6 +219,7 @@ function createSilkPlane(
   frameWidth: number,
   frameHeight: number,
   z: number,
+  options: { side?: BoardSide; weight?: number } = {},
 ): { mesh: THREE.Mesh; texture: THREE.Texture; dispose: () => void } {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
@@ -187,7 +227,13 @@ function createSilkPlane(
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = "700 132px Inter, 'Segoe UI', Arial, sans-serif";
+    // A bottom-face decal is seen through the flipped root; mirroring the
+    // glyphs here keeps it readable from the physical bottom view.
+    if (options.side === "bottom") {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.font = `${options.weight ?? 700} 132px Inter, 'Segoe UI', Arial, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#c7e7dd";
@@ -201,13 +247,20 @@ function createSilkPlane(
     transparent: true,
     depthWrite: false,
     opacity: 0.82,
+    side: THREE.DoubleSide,
   });
   const width = Math.max(2, text.length * sizeMm * 0.68);
   const height = sizeMm * 1.55;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
   // artwork.silk x/y is a baseline/start point in the top-view frame.
+  // A bottom decal starts at x in the physical bottom view, so its design-frame
+  // centre has to be reflected before the root is rotated.
+  const x =
+    options.side === "bottom"
+      ? frameWidth / 2 - xMm - width / 2
+      : xMm + width / 2 - frameWidth / 2;
   mesh.position.set(
-    xMm + width / 2 - frameWidth / 2,
+    x,
     frameHeight / 2 - (yMm - sizeMm * 0.38),
     z,
   );
@@ -223,6 +276,158 @@ function createSilkPlane(
   };
 }
 
+function mulberry32(seed: number): () => number {
+  let value = seed >>> 0;
+  return () => {
+    value += 0x6d2b79f5;
+    let t = value;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function setPlanarUvs(geometry: THREE.BufferGeometry, widthMm: number, heightMm: number): void {
+  const position = geometry.getAttribute("position");
+  const uv = geometry.getAttribute("uv");
+  for (let i = 0; i < position.count; i += 1) {
+    uv.setXY(
+      i,
+      (position.getX(i) + widthMm / 2) / widthMm,
+      (position.getY(i) + heightMm / 2) / heightMm,
+    );
+  }
+  uv.needsUpdate = true;
+}
+
+/**
+ * A clearly decorative solder-mask/trace texture. Component positions and the
+ * R/C pad silhouettes come from the parsed small-part layer; the meandering
+ * traces and vias are seeded procedural decoration, never a routing claim.
+ */
+function createPcbMaskTexture(
+  widthMm: number,
+  heightMm: number,
+  side: BoardSide,
+  parts: SceneSmallPart[],
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  const px = 1280 / widthMm;
+  canvas.width = Math.round(widthMm * px);
+  canvas.height = Math.round(heightMm * px);
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const cw = canvas.width;
+    const ch = canvas.height;
+    const rng = mulberry32(side === "top" ? 0x1a2b3c4d : 0x5e6f7a8b);
+    const gradient = ctx.createLinearGradient(0, 0, cw, ch);
+    if (side === "top") {
+      gradient.addColorStop(0, "#0d5e4b");
+      gradient.addColorStop(0.52, "#0f6450");
+      gradient.addColorStop(1, "#0b4e40");
+    } else {
+      gradient.addColorStop(0, "#0c5546");
+      gradient.addColorStop(0.5, "#0d5b49");
+      gradient.addColorStop(1, "#0b4b3e");
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const sheen = ctx.createRadialGradient(cw * 0.45, ch * 0.36, 16, cw * 0.45, ch * 0.36, cw * 0.62);
+    sheen.addColorStop(0, "rgba(149, 232, 192, 0.11)");
+    sheen.addColorStop(0.55, "rgba(15, 100, 78, 0.04)");
+    sheen.addColorStop(1, "rgba(2, 32, 26, 0.18)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Fine solder-mask grain.
+    for (let i = 0; i < 7600; i += 1) {
+      const light = rng() > 0.5;
+      ctx.fillStyle = light
+        ? `rgba(176, 231, 194, ${0.012 + rng() * 0.032})`
+        : `rgba(1, 28, 23, ${0.014 + rng() * 0.036})`;
+      const size = rng() > 0.82 ? 2 : 1;
+      ctx.fillRect(rng() * cw, rng() * ch, size, size);
+    }
+
+    // Solder-mask-covered copper traces: deliberately generic decoration.
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let route = 0; route < 62; route += 1) {
+      let x = 1.5 + rng() * (widthMm - 3);
+      let y = 1.1 + rng() * (heightMm - 2.2);
+      let angle = Math.round(rng() * 7) * (Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(x * px, y * px);
+      const segments = 2 + Math.floor(rng() * 4);
+      for (let segment = 0; segment < segments; segment += 1) {
+        const length = 0.5 + rng() * 2.8;
+        x += Math.cos(angle) * length;
+        y += Math.sin(angle) * length;
+        if (x < 1 || x > widthMm - 1 || y < 1 || y > heightMm - 1) break;
+        ctx.lineTo(x * px, y * px);
+        if (rng() < 0.33) angle += (rng() < 0.5 ? -1 : 1) * (Math.PI / 4);
+      }
+      ctx.strokeStyle = "rgba(2, 32, 27, 0.26)";
+      ctx.lineWidth = Math.max(1, 0.22 * px);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(99, 190, 151, 0.4)";
+      ctx.lineWidth = Math.max(1, 0.12 * px);
+      ctx.stroke();
+    }
+
+    // Small plated vias.
+    for (let i = 0; i < 96; i += 1) {
+      const x = 1.2 + rng() * (widthMm - 2.4);
+      const y = 1.2 + rng() * (heightMm - 2.4);
+      const r = (0.11 + rng() * 0.15) * px;
+      ctx.beginPath();
+      ctx.arc(x * px, y * px, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#092f29";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(218, 185, 109, 0.66)";
+      ctx.lineWidth = Math.max(0.8, 0.055 * px);
+      ctx.stroke();
+    }
+
+    // Small-part landing pads and thin silkscreen footprints.
+    for (const part of parts) {
+      if (part.side !== side) continue;
+      const width = part.widthMm * px;
+      const length = part.lengthMm * px;
+      ctx.save();
+      ctx.translate(part.x * px, part.y * px);
+      // Canvas y points down while the design frame y points down too; a
+      // +Z rotation in the 3D frame therefore needs a negative canvas angle.
+      ctx.rotate((-part.rotationDeg * Math.PI) / 180);
+      ctx.fillStyle = "rgba(196, 164, 90, 0.66)";
+      if (SMALL_PART_TERMINALS.has(part.kind)) {
+        const padWidth = Math.max(1, width * 0.31);
+        const padLength = length * 1.08;
+        ctx.fillRect(-width / 2 - padWidth * 0.25, -padLength / 2, padWidth, padLength);
+        ctx.fillRect(width / 2 - padWidth * 0.75, -padLength / 2, padWidth, padLength);
+      } else {
+        ctx.fillStyle = "rgba(192, 160, 88, 0.24)";
+        ctx.fillRect(-width * 0.56, -length * 0.56, width * 1.12, length * 1.12);
+      }
+      ctx.strokeStyle = "rgba(224, 242, 228, 0.42)";
+      ctx.lineWidth = Math.max(0.8, Math.min(1.4, 0.05 * px));
+      ctx.strokeRect(
+        -width * 0.57,
+        -length * 0.57,
+        width * 1.14,
+        length * 1.14,
+      );
+      ctx.restore();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /**
  * A single generic Three.js presentation of a revision. Geometry and labels are
  * built from scene/inventory/frame data only; no board name is checked here.
@@ -236,6 +441,7 @@ export class BoardStage3D {
   private readonly leaderSvg: SVGSVGElement;
   private readonly leaderLine: SVGLineElement;
   private readonly leaderDot: SVGCircleElement;
+  private readonly tooltipEl: HTMLDivElement;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
@@ -282,6 +488,8 @@ export class BoardStage3D {
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private hoverId: string | null = null;
   private selectedVisualId: string | null = null;
+  private smallPartsData: SceneSmallPart[] = [];
+  private smallBodyMesh: THREE.InstancedMesh | null = null;
   private destroyed = false;
   private lastLiftedId: string | null = null;
   private cameraSnapshot: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
@@ -330,6 +538,11 @@ export class BoardStage3D {
     this.leaderSvg.append(this.leaderLine, this.leaderDot);
     host.appendChild(this.leaderSvg);
 
+    this.tooltipEl = document.createElement("div");
+    this.tooltipEl.className = "stage3d-tooltip";
+    this.tooltipEl.setAttribute("aria-hidden", "true");
+    host.appendChild(this.tooltipEl);
+
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
@@ -371,7 +584,14 @@ export class BoardStage3D {
     this.canvas.addEventListener("pointerup", (event) => this.onPointerUp(event), { signal });
     this.canvas.addEventListener("pointercancel", (event) => this.onPointerCancel(event), { signal });
     this.canvas.addEventListener("pointermove", (event) => this.onPointerMove(event), { signal });
-    this.canvas.addEventListener("pointerleave", () => this.setHover(null), { signal });
+    this.canvas.addEventListener(
+      "pointerleave",
+      () => {
+        this.setHover(null);
+        this.hideSmallTooltip();
+      },
+      { signal },
+    );
     this.canvas.addEventListener("keydown", (event) => this.onKeyDown(event), { signal });
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.host);
@@ -390,6 +610,8 @@ export class BoardStage3D {
       this.cameraTransition = null;
       this.cameraSnapshot = null;
       this.lastLiftedId = null;
+      this.setHover(null);
+      this.hideSmallTooltip();
       return;
     }
     this.resize();
@@ -433,6 +655,7 @@ export class BoardStage3D {
     this.renderer.dispose();
     this.labelLayer.remove();
     this.leaderSvg.remove();
+    this.tooltipEl.remove();
     this.canvas.remove();
   }
 
@@ -502,6 +725,37 @@ export class BoardStage3D {
     boardMesh.name = "boardSubstrate";
     this.root.add(boardMesh);
 
+    // A separately mapped board face gives the mask its green grain, soft
+    // pad shadows, decorative traces and tiny component landing pads.
+    // Both use the same generic part data; no board name is involved.
+    const maskGeometry = new THREE.ShapeGeometry(boardShape, 10);
+    setPlanarUvs(maskGeometry, w, h);
+    this.disposables.push(maskGeometry);
+    for (const face of ["top", "bottom"] as const) {
+      const texture = createPcbMaskTexture(
+        w,
+        h,
+        face,
+        data.scene.smallParts ?? [],
+      );
+      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      this.disposables.push(texture);
+      const material = new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: face === "top" ? 0.5 : 0.55,
+        metalness: 0.08,
+        side: face === "bottom" ? THREE.DoubleSide : THREE.FrontSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      this.disposables.push(material);
+      const faceMesh = new THREE.Mesh(maskGeometry, material);
+      faceMesh.name = `pcbMask:${face}`;
+      faceMesh.position.z = face === "top" ? half + 0.012 : -half - 0.012;
+      this.root.add(faceMesh);
+    }
+
     const silkZ = half + 0.24;
     for (const entry of artwork.silk) {
       const silk = createSilkPlane(
@@ -512,6 +766,21 @@ export class BoardStage3D {
         w,
         h,
         silkZ,
+        { side: "top", weight: entry.weight },
+      );
+      this.root.add(silk.mesh);
+      this.disposables.push(silk);
+    }
+    for (const entry of data.scene.view3d?.silk ?? []) {
+      const silk = createSilkPlane(
+        entry.text,
+        entry.x,
+        entry.y,
+        entry.size,
+        w,
+        h,
+        entry.side === "top" ? silkZ : -half - 0.24,
+        { side: entry.side, weight: entry.weight },
       );
       this.root.add(silk.mesh);
       this.disposables.push(silk);
@@ -701,6 +970,8 @@ export class BoardStage3D {
       });
     }
 
+    this.buildSmallParts(data.scene.smallParts ?? [], half, w, h);
+
     // DOM labels and probe points stay outside WebGL so they are crisp.
     for (const [id, runtime] of this.nodes) {
       const label = document.createElement("div");
@@ -717,9 +988,99 @@ export class BoardStage3D {
       runtime.probe = probe;
     }
     this.host.dataset.nodeCount = String(this.nodes.size);
+    this.host.dataset.smallPartCount = String(data.scene.smallParts?.length ?? 0);
     this.scene.updateMatrixWorld(true);
     this.resize();
     this.resetCamera();
+  }
+
+  private buildSmallParts(
+    parts: SceneSmallPart[],
+    half: number,
+    frameWidth: number,
+    frameHeight: number,
+  ): void {
+    this.smallPartsData = parts;
+    this.smallBodyMesh = null;
+    if (parts.length === 0) return;
+
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    this.disposables.push(geometry);
+    const bodyMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.5,
+      metalness: 0.1,
+    });
+    const terminalMaterial = new THREE.MeshStandardMaterial({
+      color: 0xd7dfda,
+      roughness: 0.3,
+      metalness: 0.84,
+    });
+    this.disposables.push(bodyMaterial, terminalMaterial);
+    const terminalCount = parts.reduce(
+      (total, part) => total + (SMALL_PART_TERMINALS.has(part.kind) ? 2 : 0),
+      0,
+    );
+    const bodies = new THREE.InstancedMesh(geometry, bodyMaterial, parts.length);
+    bodies.name = "smallPartBodies";
+    bodies.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    const terminals =
+      terminalCount > 0
+        ? new THREE.InstancedMesh(geometry, terminalMaterial, terminalCount)
+        : null;
+    if (terminals) {
+      terminals.name = "smallPartTerminals";
+      terminals.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    }
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    let terminalIndex = 0;
+    parts.forEach((part, index) => {
+      const theta = (part.rotationDeg * Math.PI) / 180;
+      const sign = part.side === "top" ? 1 : -1;
+      const cx = part.x - frameWidth / 2;
+      const cy = frameHeight / 2 - part.y;
+      const z = sign * (half + part.thicknessMm / 2 + 0.012);
+      dummy.position.set(cx, cy, z);
+      dummy.rotation.set(0, 0, theta);
+      dummy.scale.set(part.widthMm, part.lengthMm, part.thicknessMm);
+      dummy.updateMatrix();
+      bodies.setMatrixAt(index, dummy.matrix);
+      color.setHex(SMALL_PART_COLORS[part.kind]);
+      bodies.setColorAt(index, color);
+
+      if (!terminals || !SMALL_PART_TERMINALS.has(part.kind)) return;
+      const terminalWidth = Math.min(0.3, part.widthMm * 0.25);
+      const offset = part.widthMm / 2 - terminalWidth / 2;
+      for (const direction of [-1, 1]) {
+        dummy.position.set(
+          cx + Math.cos(theta) * direction * offset,
+          cy + Math.sin(theta) * direction * offset,
+          z,
+        );
+        dummy.rotation.set(0, 0, theta);
+        dummy.scale.set(
+          terminalWidth,
+          part.lengthMm * 1.02,
+          part.thicknessMm * 1.12 + 0.012,
+        );
+        dummy.updateMatrix();
+        terminals.setMatrixAt(terminalIndex, dummy.matrix);
+        terminalIndex += 1;
+      }
+    });
+    bodies.instanceMatrix.needsUpdate = true;
+    if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+    bodies.computeBoundingBox();
+    bodies.computeBoundingSphere();
+    this.root.add(bodies);
+    if (terminals) {
+      terminals.instanceMatrix.needsUpdate = true;
+      terminals.computeBoundingBox();
+      terminals.computeBoundingSphere();
+      this.root.add(terminals);
+    }
+    this.smallBodyMesh = bodies;
   }
 
   private disposeContent(): void {
@@ -743,6 +1104,8 @@ export class BoardStage3D {
     this.headerRings = null;
     this.headerBores = null;
     this.mountingRings = null;
+    this.smallPartsData = [];
+    this.smallBodyMesh = null;
     this.circleGeometry = null;
     for (const item of this.disposables) {
       try {
@@ -1126,6 +1489,44 @@ export class BoardStage3D {
     return (hits[0].object.userData.inventoryId as string | undefined) ?? null;
   }
 
+  private pickSmallPart(event: PointerEvent): SceneSmallPart | null {
+    if (!this.smallBodyMesh || !this.state) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    this.pointerNdc.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const hits = this.raycaster.intersectObject(this.smallBodyMesh, false);
+    for (const hit of hits) {
+      if (hit.instanceId === undefined) continue;
+      const part = this.smallPartsData[hit.instanceId];
+      if (part && part.side === this.state.side) return part;
+    }
+    return null;
+  }
+
+  private showSmallTooltip(part: SceneSmallPart, event: PointerEvent): void {
+    this.tooltipEl.textContent = `${part.refdes} · ${SMALL_PART_LABELS[part.kind]}`;
+    this.tooltipEl.style.display = "block";
+    const rect = this.host.getBoundingClientRect();
+    const maxX = Math.max(8, this.width - this.tooltipEl.offsetWidth - 8);
+    const maxY = Math.max(8, this.height - this.tooltipEl.offsetHeight - 8);
+    const x = Math.min(maxX, Math.max(8, event.clientX - rect.left + 14));
+    const y = Math.min(maxY, Math.max(8, event.clientY - rect.top - 38));
+    this.tooltipEl.style.left = `${x}px`;
+    this.tooltipEl.style.top = `${y}px`;
+    this.canvas.style.cursor = "help";
+    this.host.dataset.smallPartHover = part.refdes;
+  }
+
+  private hideSmallTooltip(): void {
+    this.tooltipEl.style.display = "none";
+    if (this.host.dataset.smallPartHover) delete this.host.dataset.smallPartHover;
+    this.canvas.style.cursor = this.hoverId ? "pointer" : "grab";
+  }
+
   private onPointerDown(event: PointerEvent): void {
     if (event.pointerType === "mouse" && event.button !== 0) {
       this.pointerState.active = false;
@@ -1137,6 +1538,7 @@ export class BoardStage3D {
     this.pointerState.y = event.clientY;
     this.pointerState.time = performance.now();
     this.setHover(null);
+    this.hideSmallTooltip();
   }
 
   private onPointerMove(event: PointerEvent): void {
@@ -1145,12 +1547,25 @@ export class BoardStage3D {
         event.clientX - this.pointerState.x,
         event.clientY - this.pointerState.y,
       );
-      if (moved > 6) this.setHover(null);
+      if (moved > 6) {
+        this.setHover(null);
+        this.hideSmallTooltip();
+      }
       return;
     }
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch") {
+      this.hideSmallTooltip();
+      return;
+    }
     const id = this.pickNode(event);
     this.setHover(id);
+    if (id) {
+      this.hideSmallTooltip();
+      return;
+    }
+    const part = this.pickSmallPart(event);
+    if (part) this.showSmallTooltip(part, event);
+    else this.hideSmallTooltip();
   }
 
   private onPointerUp(event: PointerEvent): void {
@@ -1163,13 +1578,23 @@ export class BoardStage3D {
     this.pointerState.active = false;
     if (distance <= 6 && elapsed <= 600) {
       const id = this.pickNode(event);
-      if (id) this.options.onSelect(id);
+      if (id) {
+        this.options.onSelect(id);
+        this.hideSmallTooltip();
+      } else {
+        const part = this.pickSmallPart(event);
+        if (part) this.showSmallTooltip(part, event);
+        else this.hideSmallTooltip();
+      }
+    } else {
+      this.hideSmallTooltip();
     }
     this.requestFrame();
   }
 
   private onPointerCancel(event: PointerEvent): void {
     if (event.pointerId === this.pointerState.id) this.pointerState.active = false;
+    this.hideSmallTooltip();
   }
 
   private setHover(id: string | null): void {

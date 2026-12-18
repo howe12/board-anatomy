@@ -274,6 +274,13 @@ function renderStage(ctx: RenderContext): string {
   const { data, state } = ctx;
   const rev = data.revision;
   const sideText = state.side === "top" ? "正面" : "背面";
+  const smallCount = data.scene.smallParts?.length ?? 0;
+  const coreGuide = rev.coreIdentity
+    .map((entry) => {
+      const node = data.scene.nodes.find((candidate) => candidate.id === entry.id);
+      return node?.catalogLabel ? `${entry.refdes} ${node.catalogLabel}` : entry.refdes;
+    })
+    .join(" → ");
   const can3d = ctx.webglAvailable !== false && !ctx.threeError;
   const show3d = state.view === "3d" && can3d;
   const viewButton = (view: "3d" | "2d", label: string) =>
@@ -297,14 +304,23 @@ function renderStage(ctx: RenderContext): string {
     </div>
     ${board}
     ${show3d ? `<div class="stage3d-meta">
-      <p class="stage3d-hint">拖动旋转 · 滚轮 / 双指缩放 · 点器件拆开</p>
+      <p class="stage3d-hint">拖动旋转 · 滚轮 / 双指缩放 · 点大件拆开 · 悬停小件看位号</p>
       <div class="stage3d-actions">
         <button type="button" class="stage3d-action" data-action="reset-view">复位视角</button>
         <button type="button" class="stage3d-action stage3d-return" data-action="return-lift" ${state.liftedId ? "" : "disabled"}>回装</button>
       </div>
-    </div>` : ""}
+    </div>
+    <details class="stage3d-guide">
+      <summary>第一次看板？先认大件，再看小件</summary>
+      <div class="stage3d-guide-body">
+        <p><b>先找核心三件：</b>${esc(coreGuide || "带 U / J 编号的大件")}。翻到背面能把卡槽和卡分开看。</p>
+        <p><b>读丝印：</b>U 芯片/模组 · J 接口/卡槽 · R 电阻 · C 电容 · L 电感 · Y 晶振 · Q 晶体管 · D 二极管。</p>
+        <p>本板位号图可读到 <b>${smallCount}</b> 个小件；在三维里把它们悬停或点一下，能看位号与类别。小件通常围绕大芯片做去耦、上拉/下拉、滤波或转换，不是新的“主控”或“存储”。</p>
+        <p class="stage3d-guide-note">小件位置来自 ${esc(rev.label)} 位号图文字锚点；大小、朝向和走线纹理为教学示意，不是实测或真实布线。</p>
+      </div>
+    </details>` : ""}
     ${fallbackNote}
-    <p class="stage-caption">${show3d ? `位置锚点来自 ${esc(rev.label)} 位号图；三维外形、材质与高度为教学示意` : `器件位置来自 ${esc(rev.label)} 位号图，外形与尺寸为教学示意`}</p>
+    <p class="stage-caption">${show3d ? `器件位号与小件锚点来自 ${esc(rev.label)} 位号图；三维外形、材质、高度与走线纹理为教学示意` : `二维图解只标主要模块；三维视图还显示位号图中 ${smallCount > 0 ? `${smallCount} 个 R/C/L 等小件` : "R/C/L 等小件"}`}</p>
     <p class="sr-only" aria-live="polite">当前显示：${sideText} · ${show3d ? "三维视图" : "二维图解"}${state.mode === "lesson" ? ` · 读取过程第 ${state.t + 1} 步` : " · 自由探索"}</p>
   </section>`;
 }

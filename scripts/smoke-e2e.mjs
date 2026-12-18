@@ -605,22 +605,81 @@ async function waitDialogClosed(page) {
   let hostData = await page.locator(".stage3d-host").evaluate((el) => ({ ...el.dataset }));
   check(
     hostData.nodeCount === "10" &&
+      hostData.smallPartCount === "382" &&
       hostData.selection === "lpddr4" &&
       hostData.liftedId === "" &&
       hostData.side === "top" &&
       hostData.drawCalls !== "0" &&
       Number(hostData.triangles) > 0,
-    "3D stage builds the data-driven board and reports a real WebGL draw",
+    "3D stage builds the board, all 382 SMB small-part anchors, and a real WebGL draw",
   );
   check(
-    Number(hostData.triangles) <= 30000 && Number(hostData.drawCalls) <= 30,
-    `T03 geometry budget held (triangles=${hostData.triangles}, calls=${hostData.drawCalls})`,
+    Number(hostData.triangles) <= 50000 && Number(hostData.drawCalls) <= 45,
+    `T03 realism geometry budget held (triangles=${hostData.triangles}, calls=${hostData.drawCalls})`,
   );
   check(
     (await page.locator('[data-action="return-lift"]').isDisabled()) &&
       (await page.locator('.stage3d-label[data-label-id="lpddr4"]').innerText()).includes("U10"),
     "U10 is initially selected in 3D but not pre-lifted",
   );
+
+  // The beginner guide is a native details disclosure. Opening it must not
+  // shrink the board (the body overlays rather than entering flex layout).
+  const boardBeforeGuide = await page.locator(".stage-3d-slot").boundingBox();
+  await page.locator(".stage3d-guide summary").click();
+  const guideText = await page.locator(".stage3d-guide-body").innerText();
+  const boardDuringGuide = await page.locator(".stage-3d-slot").boundingBox();
+  check(
+    (await page.locator(".stage3d-guide").getAttribute("open")) !== null &&
+      guideText.includes("382") &&
+      guideText.includes("R 电阻") &&
+      guideText.includes("U1 主控芯片") &&
+      Math.abs((boardBeforeGuide?.height ?? 0) - (boardDuringGuide?.height ?? 0)) < 2,
+    "opening the beginner board guide explains U/J/R/C silk without resizing the 3D board",
+  );
+  await page.locator(".stage3d-guide summary").click();
+
+  // Scan for one projected small part with synthetic pointermoves, then verify
+  // the real mouse route shows the refdes/type tooltip and never changes state.
+  const hoverPoint = await page.evaluate(() => {
+    const canvas = document.querySelector(".stage3d-canvas");
+    const host = document.querySelector(".stage3d-host");
+    if (!(canvas instanceof HTMLCanvasElement) || !host) return null;
+    const rect = canvas.getBoundingClientRect();
+    for (let y = rect.top + 56; y < rect.bottom - 56; y += 14) {
+      for (let x = rect.left + 56; x < rect.right - 56; x += 14) {
+        canvas.dispatchEvent(
+          new PointerEvent("pointermove", {
+            clientX: x,
+            clientY: y,
+            pointerType: "mouse",
+            bubbles: true,
+            pointerId: 1,
+          }),
+        );
+        const ref = host.getAttribute("data-small-part-hover");
+        if (ref) return { x, y, ref };
+      }
+    }
+    return null;
+  });
+  check(Boolean(hoverPoint), "a projected small part can be found by pointer hit-testing");
+  if (hoverPoint) {
+    await page.mouse.move(hoverPoint.x, hoverPoint.y);
+    await page.waitForFunction(
+      () => Boolean(document.querySelector(".stage3d-host")?.getAttribute("data-small-part-hover")),
+    );
+    const hoverRef = await page.locator(".stage3d-host").getAttribute("data-small-part-hover");
+    const tooltipText = await page.locator(".stage3d-tooltip").innerText();
+    check(
+      hoverRef === hoverPoint.ref &&
+        (await page.locator(".stage3d-tooltip").isVisible()) &&
+        tooltipText.startsWith(`${hoverPoint.ref} · `) &&
+        (await page.locator(".stage3d-host").getAttribute("data-selection")) === "lpddr4" &&
+        (await page.locator(".stage3d-host").getAttribute("data-lifted-id")) === "",
+      "hovering a resistor/capacitor shows its refdes tooltip without changing selection or lift",
+    );
+  }
 
   // Pointer raycast path: click the center probe of the selected U10 mesh.
   await page.waitForFunction(
