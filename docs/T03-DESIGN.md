@@ -244,7 +244,7 @@ interface BoardViewAdapter {
 |---|---|---|
 | 2D 初始路径 | 无 WebGL2 或 `view=2d` 时**不请求 Three.js chunk**；现有 T02 主 JS+CSS 压缩后约 23.5KB（T03 前构建实测） | 初始 2D 的 JS+CSS gzip ≤ 60KB（不含课程 JSON/字体）；网络记录不能出现 `three` chunk；T02 2D 回归仍通过 |
 | 3D 首激活 | 仅当用户进入/默认需要 3D 时才动态加载；Three.js 0.187.0 包构建未压缩总和约 2.13MB、gzip 约 420KB（core+module，未 tree-shake），OrbitControls 约 8.5KB gzip | 3D 懒加载 JS+CSS gzip 目标 ≤ 500KB，硬上限 650KB；若包含 GLB/额外 worker 须另立任务书与许可；加载期间显示占位，不阻塞 2D |
-| 三处核心 + 整板几何（T03 范围） | 避免高模；`renderer.info` 目标 ≤30k triangles、≤30 draw calls、≤6 材质/程序；InstancedMesh 用于 40 针/同类小件 | 硬上限 ≤80k triangles、≤60 draw calls，首次编译后同一场景重复切换不增长；若引入 GLB 需给出实际计数 |
+| 三处核心 + 整板 + 位号图小件层（T03 基础 + 真实风格追加） | 避免高模；基础版目标 ≤30k triangles、≤30 draw calls；追加 382 个 R/C 等显示小件后目标 ≤50k triangles、≤45 draw calls；InstancedMesh 用于 40 针/同类小件 | 硬上限 ≤80k triangles、≤60 draw calls，首次编译后同一场景重复切换不增长；若引入 GLB 需给出实际计数。2026-12-18 实测 43,096 / 39，详见 [T03 验证记录](T03-verification.md) |
 | 场景资源 | 无外部 HDR/textures；3D 自建几何共享材质；保留 `renderer.info.memory` 本地诊断 | geometry/texture/program 数在 20 次选中/翻面/回装周期后不得持续增长；切 2D 暂停渲染，切板/版本释放并重建 |
 | 渲染循环 | 交互/过渡时按需 rAF；空闲 250ms 后停止重复渲染；弹层/隐藏 tab/离开画面时暂停 | 空闲 1s 内 `renderer.info.render.frame` 不增（无导览/过渡时）；结束时无残留 RAF、监听、ResizeObserver |
 | 桌面帧率基线（参考机：近年的中端核显、Edge/Chrome 稳定版，1280×720，DPR≤2） | 2 秒连续拖动/抬升/翻面时中位帧率 ≥55 fps，p95 帧时间 ≤22ms | 在指定实际参考机上采样；首个加载帧不计；长任务>50ms 在首帧后不应出现；同一场景连续旋转 10 次无漂移/泄漏 |

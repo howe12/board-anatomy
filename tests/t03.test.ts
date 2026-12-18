@@ -85,6 +85,72 @@ describe("T03 view state and URL", () => {
   });
 });
 
+describe("T03 realism: SMB small-part layer", () => {
+  it("adds the 382 SMB label anchors without duplicating modeled or not-fitted parts", () => {
+    const parts = data.scene.smallParts ?? [];
+    expect(parts).toHaveLength(382);
+    expect(parts.filter((part) => part.side === "top")).toHaveLength(135);
+    expect(parts.filter((part) => part.side === "bottom")).toHaveLength(247);
+    expect(new Set(parts.map((part) => part.refdes)).size).toBe(382);
+    expect(parts.filter((part) => part.kind === "resistor")).toHaveLength(118);
+    expect(parts.filter((part) => part.kind === "capacitor")).toHaveLength(213);
+    expect(parts.find((part) => part.refdes === "R146")).toMatchObject({
+      side: "top",
+      kind: "resistor",
+      sizeStatus: "teaching",
+      sourceIds: ["top-smb-v111"],
+    });
+    expect(parts.find((part) => part.refdes === "C352")).toMatchObject({
+      side: "top",
+      kind: "capacitor",
+    });
+    expect(parts.find((part) => part.refdes === "U24")).toBeUndefined();
+    expect(parts.find((part) => part.refdes === "R45")).toBeUndefined();
+    expect(parts.find((part) => part.refdes === "R46")).toBeUndefined();
+    expect(parts.every((part) => part.sizeStatus === "teaching")).toBe(true);
+  });
+
+  it("stores the bottom DXF silkscreen as optional 3D-only art", () => {
+    const silk = data.scene.view3d?.silk ?? [];
+    expect(silk).toHaveLength(7);
+    expect(silk.find((entry) => entry.text === "TF")).toMatchObject({
+      side: "bottom",
+      x: 58.93,
+      y: 14.1,
+    });
+    expect(silk.every((entry) => entry.side === "bottom")).toBe(true);
+  });
+
+  it("exposes the small-part count and a beginner silk guide in the rendered app", () => {
+    const board = catalog.index.boards[0];
+    const html = renderApp({ board, data, state: initial });
+    expect(html).toContain("stage3d-guide");
+    expect(html).toContain("382");
+    expect(html).toContain("R 电阻");
+    expect(html).toContain("不是新的“主控”或“存储”");
+  });
+
+  it("rejects duplicate/out-of-frame/malformed small parts", () => {
+    const mutated = (mutate: (parts: NonNullable<typeof data.scene.smallParts>) => void): string[] => {
+      const scene = structuredClone(data.scene);
+      mutate(scene.smallParts!);
+      return validateScene(scene, data.inventory, data.revision.boardFrame);
+    };
+    expect(mutated((parts) => { parts[1].refdes = parts[0].refdes; }).join("\n"))
+      .toContain("small part refdes duplicated");
+    expect(mutated((parts) => { parts[0].x = -1; }).join("\n"))
+      .toContain("anchor outside board frame");
+    expect(mutated((parts) => { parts[0].kind = "potato" as never; }).join("\n"))
+      .toContain("bad kind");
+    expect(mutated((parts) => { parts[0].widthMm = 0; }).join("\n"))
+      .toContain("bad widthMm");
+    expect(mutated((parts) => { parts[0].sourceIds = []; }).join("\n"))
+      .toContain("sourceIds empty");
+    expect(mutated((parts) => { parts[0].refdes = "U1"; }).join("\n"))
+      .toContain("duplicates a modeled node");
+  });
+});
+
 describe("T03 optional model3d data", () => {
   it("records teaching-only heights, materials and lift distances for the three core parts", () => {
     for (const id of ["rk3566", "lpddr4", "microsd-slot"]) {

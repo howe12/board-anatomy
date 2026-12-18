@@ -222,13 +222,58 @@ export interface SceneFile {
   nodes: SceneNode[];
   artwork: SceneArtwork;
   view3d?: SceneView3D;
+  /** Optional fine-pitch display-only parts (R/C/L/D/Q/Y/U/J/ANT). */
+  smallParts?: SceneSmallPart[];
 }
 
 export interface SceneView3D {
   boardThicknessMm: number;
   boardThicknessStatus: ModelStatus;
   boardCornerRadiusMm: number;
+  /** Extra 3D-only silkscreen, e.g. the bottom-side connector labels. */
+  silk?: View3DSilkText[];
   note?: string;
+}
+
+export type SmallPartKind =
+  | "resistor"
+  | "capacitor"
+  | "inductor"
+  | "diode"
+  | "transistor"
+  | "ferriteBead"
+  | "led"
+  | "crystal"
+  | "ic"
+  | "connector"
+  | "antenna";
+
+export interface SceneSmallPart {
+  refdes: string;
+  side: "top" | "bottom";
+  /** Top-view (design) frame centre in mm, derived from the V1.11 SMB label. */
+  x: number;
+  y: number;
+  kind: SmallPartKind;
+  widthMm: number;
+  lengthMm: number;
+  thicknessMm: number;
+  /** Orientation hint from the SMB text box; 0 or 90 degrees, not a CAD pose. */
+  rotationDeg: number;
+  /** Footprint size/orientation are teaching approximations, not measurements. */
+  sizeStatus: ModelStatus;
+  sourceIds: string[];
+  note?: string;
+}
+
+export interface View3DSilkText {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  side: "top" | "bottom";
+  rotate?: number;
+  weight?: number;
 }
 
 export type EdgeKind = "power" | "control" | "data";

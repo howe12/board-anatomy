@@ -4,6 +4,8 @@
 
 T01 与 T02 已合入 `main`（2026-12-18，合并后 `c0b9bd2`；T02-R1 复审通过）：第一张可交互二维学习页包含 Radxa ZERO 3W V1.11 文档版的正背定位、模块目录、U1/U10/J6 教学卡、依据台账、eMMC 选装配置和五步首课。T03 三维学习页已在 PR #4 实现并合入 `main`：Three.js 整板、三核心几何抬升/回装、翻面/转动/缩放、2D/3D 切换与无 WebGL2 回退。站点已发布到 GitHub Pages；T04 的连续时间轴、断电练习与测验尚未进入。本仓库不操作真机。
 
+2026-12-18 追加的真实风格层从 V1.11 top/bottom 位号图提取 **382 个电阻/电容等小件锚点**（118 R、213 C，另有电感、二极管、晶体管、晶振、小芯片等），在三维里以金属端头、绿油纹理、焊盘和丝印显示；小件可悬停或点按看位号/类别。页面还有可折叠的初学者读图导读。小件的大小、朝向和程序化走线是教学近似，详见 [第一次看板：从大件到小件](docs/BOARD-READING.md) 与 [T03 验证记录](docs/T03-verification.md)。
+
 ## 在线访问
 
 [https://howe12.github.io/board-anatomy/](https://howe12.github.io/board-anatomy/)
@@ -70,7 +72,7 @@ npm run screenshots                   # 重拍 docs/screenshots/ 里的验收截
 ## 参考
 
 - [执行约定](AGENTS.md) · [T02 任务书与设计稿](docs/T02.md) · [T02 实现验证记录](docs/T02-verification.md)
-- [项目进度](docs/PROGRESS.md) · [T03 前期技术调研](docs/T03-RESEARCH.md) · [T03 详细设计提案](docs/T03-DESIGN.md) · [T03 实现验证记录](docs/T03-verification.md) · [GitHub Pages 部署说明](docs/DEPLOYMENT.md)
+- [项目进度](docs/PROGRESS.md) · [T03 前期技术调研](docs/T03-RESEARCH.md) · [T03 详细设计提案](docs/T03-DESIGN.md) · [T03 实现验证记录](docs/T03-verification.md) · [第一次看板：从大件到小件](docs/BOARD-READING.md) · [GitHub Pages 部署说明](docs/DEPLOYMENT.md)
 - [交互设计](docs/EXPERIENCE.md) · [多板架构](docs/ARCHITECTURE.md) · [交付计划](docs/ROADMAP.md)
 
 首个教学参考版暂选 ZERO 3W V1.11。用户实板版本尚未确认。MicroDuck 作为后续应用案例，单独加载。

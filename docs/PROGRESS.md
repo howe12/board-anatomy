@@ -1,5 +1,14 @@
 # 项目进度记录
 
+## 2026-12-18 · T03 真实风格增强（PR #5）
+
+用户反馈“嵌入式板要结合板子图分析、需要更真实并显示电阻等小件、且没有基础”。PR #5 在已上线的 T03 三维页面上追加：
+
+- 从 V1.11 top/bottom SMB 位号图解析 **382 个小件锚点**（正面 135/背面 247；118 R、213 C；其余 L/D/Q/Y/FB/LED/小芯片/连接器等），排除已建模大件与不贴的 R45/R46；额外 `view3d.silk` 加入 bottom DXF 的 7 个背面丝印文字。
+- `src/three3d.ts`：InstancedMesh 画小件本体/金属端头，加入绿油渐变、焊盘、细纹、过孔和装饰走线；hover/tap 小件显示 `R146 · 电阻` 位号+类别 tooltip；初学折叠导读 + `docs/BOARD-READING.md` 解释 U1/U10/J6、丝印字母和教学近似边界。
+- 实测：`npm test` 38/38；`npm run build` exit 0（entry JS gzip 18.58 kB、CSS gzip 9.34 kB、3D chunk gzip 158.18 kB）；无头 Edge e2e **85/85**（含小件计数/导读/hover）；首帧 `triangles=43096, drawCalls=39, smallPartCount=382`，落在设计硬上限 80k/60 内，同轮将目标预算更新为 ≤50k/≤45。
+- 小件坐标来自 SMB 文字框中心而非封装中心；尺寸、朝向、走线纹理为教学示意，不能当作真实布线、制造尺寸或官方 CAD；因此小件是**显示层**，不增加目录条目，不做 T04/T05。真机帧率、移动 GPU、跨浏览器仍列未测。
+
 ## 2026-12-18 · T03 合入与 GitHub Pages 上线
 
 按用户要求“做成 GitHub.io 形式的网站”，T03 三维学习页随 PR #4 合入 `main`；仓库 Pages 的 `build_type` 设为 `workflow`，新增 `.github/workflows/deploy-pages.yml`。在线站点：<https://howe12.github.io/board-anatomy/>。工作流在 `main` push（以及手动触发）时安装、校验、构建、上传 `dist/` 并用 `actions/deploy-pages` 发布；不依赖自定义域名或额外 secrets。路径、手动触发、线上复测方式与回滚见 [GitHub Pages 部署说明](DEPLOYMENT.md)。
