@@ -107,6 +107,23 @@ async function visibleStageLabels(page) {
   });
 }
 
+async function activeTermIsRevealed(page) {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    const scroll = active?.closest?.(".beginner-scroll");
+    if (!(active instanceof HTMLElement) || !scroll) return false;
+    const rect = active.getBoundingClientRect();
+    const viewport = scroll.getBoundingClientRect();
+    return (
+      active.getAttribute("data-term") !== null &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.top >= viewport.top - 1 &&
+      rect.bottom <= viewport.bottom + 1
+    );
+  });
+}
+
 /**
  * Follow the six-station T03A route to its completion using the same visible
  * controls a learner uses. Used on the 390px phone and the no-WebGL fallback.
@@ -356,11 +373,22 @@ async function checkMobileTargets(page, label) {
         "close-term",
     "clicking CPU opens an inline glossary card with a Chinese plain explanation",
   );
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector(".term-card"));
+  check(
+    (await page.evaluate(() => document.activeElement?.getAttribute("data-term"))) === "cpu" &&
+      (await activeTermIsRevealed(page)) &&
+      (await page.locator('.app-shell[data-guide="true"]').count()) === 1,
+    "Escape closes the glossary card only and returns focus and scroll to the original word",
+  );
+  await guide(page).locator('.term-link[data-term="cpu"]').first().click();
+  await page.waitForSelector(".term-card");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => !document.querySelector(".term-card"));
   check(
-    (await page.evaluate(() => document.activeElement?.getAttribute("data-term"))) === "cpu",
-    "closing a term returns keyboard focus to the original word",
+    (await page.evaluate(() => document.activeElement?.getAttribute("data-term"))) === "cpu" &&
+      (await activeTermIsRevealed(page)),
+    "Enter on the term close button also returns focus and scroll to the original word",
   );
 
   await clickGuide(page, '[data-action="guide-next"]');
@@ -464,7 +492,8 @@ async function checkMobileTargets(page, label) {
   await waitQuestion(page, "我会认了吗");
   check(
     (await visibleStageLabels(page)).length === 0 &&
-      (await page.locator(".stage3d-label.is-selected").count()) === 0,
+      (await page.locator(".stage3d-label.is-selected").count()) === 0 &&
+      (await page.locator(".stage-guide-current").innerText()).includes("先读题"),
     "starting the quiz suppresses old highlights so nothing looks like an answer",
   );
   await clickGuide(page, '[data-action="guide-quiz-answer"][data-target="slot"]');
@@ -690,6 +719,17 @@ for (const [width, height, fullFlow] of [
     );
   }
   if (fullFlow) {
+    await guide(page).locator(".term-link").first().tap();
+    await guide(page).locator(".term-card").waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector(".term-card"));
+    check(
+      (await guide(page).locator(".term-card").count()) === 0 &&
+        (await activeTermIsRevealed(page)) &&
+        (await page.locator("dialog#overlay").evaluate((el) => el.open)) === true &&
+        (await page.locator('.app-shell[data-guide="true"]').count()) === 1,
+      `${width}x${height}: Escape closes a term card and restores its word without exiting the open guide sheet`,
+    );
     await walkGuideToComplete(page);
     check(
       (await guide(page).locator(".guide-complete").count()) === 1 &&

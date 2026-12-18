@@ -344,6 +344,23 @@ function revealGuideResult(): void {
     ?.scrollIntoView({ block: "nearest" });
 }
 
+function focusGuideTerm(termId: string): void {
+  const target = guideScope().querySelector<HTMLElement>(
+    `[data-action="open-term"][data-term="${CSS.escape(termId)}"]`,
+  );
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "nearest" });
+}
+
+function closeBeginnerTerm(): void {
+  if (!beginnerSession?.termId) return;
+  const termId = beginnerSession.termId;
+  beginnerSession = { ...beginnerSession, termId: null };
+  renderAll(false);
+  focusGuideTerm(termId);
+}
+
 function startBeginnerGuide(): void {
   if (!state || beginnerSession) return;
   if (!currentData().beginner) return;
@@ -738,11 +755,7 @@ function handleAction(target: HTMLElement, event: Event): void {
   }
 
   if (action === "close-term") {
-    if (!beginnerSession?.termId) return;
-    const termId = beginnerSession.termId;
-    beginnerSession = { ...beginnerSession, termId: null };
-    renderAll(false);
-    focusGuideElement([`[data-action="open-term"][data-term="${CSS.escape(termId)}"]`]);
+    closeBeginnerTerm();
     return;
   }
 
@@ -896,6 +909,16 @@ function handleClick(event: MouseEvent): void {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
+  if (
+    state &&
+    event.key === "Escape" &&
+    beginnerSession?.termId &&
+    (!dialog.open || overlay?.type === "beginner")
+  ) {
+    event.preventDefault();
+    closeBeginnerTerm();
+    return;
+  }
   if (state && event.key === "Escape" && !dialog.open && beginnerSession) {
     exitBeginnerGuide();
     return;

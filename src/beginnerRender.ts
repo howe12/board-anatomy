@@ -11,6 +11,7 @@ import {
   canBeginnerAdvance,
   guideQuizPrompt,
   guideRoleAt,
+  guideSuppressesSelection,
   isBeginnerQuizComplete,
   isBeginnerStepComplete,
   normalizeLookupQuery,
@@ -304,9 +305,14 @@ function renderSmallPick(
     ? `<button type="button" class="guide-small-sample" data-action="guide-pick-small" data-kind="${kind}" data-refdes="${esc(sample.refdes)}">从文字选：${esc(sampleLabel ?? sample.refdes)}</button>`
     : "";
   if (!part) {
+    const canClick3d =
+      ctx.state.view === "3d" && ctx.webglAvailable !== false && !ctx.threeError;
+    const emptyPrompt = canClick3d
+      ? `点三维板上的一个 ${kind === "capacitor" ? "C 电容" : "R 电阻"}，或者从文字里选：`
+      : `当前是二维/文本模式，从文字目录选一个 ${kind === "capacitor" ? "C 电容" : "R 电阻"}：`;
     return `<section class="small-pick" data-small-kind="${kind}" aria-label="${kindLabel}">
       <div class="small-pick-head"><span class="small-pick-kind">${kindLabel}</span><span class="small-pick-status">还没选</span></div>
-      <p class="small-pick-empty">点三维板上的一个 ${kind === "capacitor" ? "C 电容" : "R 电阻"}，或者从文字里选：</p>
+      <p class="small-pick-empty">${emptyPrompt}</p>
       ${button}
     </section>`;
   }
@@ -769,8 +775,11 @@ export function guideStageHeading(ctx: RenderContext): string {
   const session = ctx.beginner;
   const guide = ctx.data.beginner;
   if (!session || !guide) return "";
+  if (guideSuppressesSelection(session, guide)) return "";
   const role = guideRoleAt(session, guide);
-  if (role && beginnerStepId(session) === "scene") return role.label;
+  if (role && beginnerStepId(session) === "scene" && ctx.state.selection === role.focusId) {
+    return role.label;
+  }
   const node = ctx.data.scene.nodes.find((entry) => entry.id === ctx.state.selection);
   return node?.catalogLabel ?? "";
 }

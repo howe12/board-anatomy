@@ -299,6 +299,16 @@ function renderStage(ctx: RenderContext): string {
   const beginnerHideLabels = Boolean(
     !show3d && ctx.beginner && !ctx.beginner.showRefdes,
   );
+  const guideHeading = ctx.beginner ? guideStageHeading(ctx) : "";
+  const guideStageNote = guideHeading
+    ? `当前中文角色：${guideHeading}`
+    : ctx.beginner &&
+        data.beginner &&
+        ctx.beginner.quizIndex >= data.beginner.quiz.prompts.length
+      ? "导览完成，可回看或继续读卡"
+      : suppressSelection
+        ? "先读题；选中器件后才会高亮"
+        : "看这一站的文字";
   const viewButton = (view: "3d" | "2d", label: string) =>
     `<button type="button" data-action="set-view" data-view="${view}" aria-pressed="${state.view === view}"${view === "3d" && !can3d ? " disabled" : ""}>${label}</button>`;
   const board =
@@ -327,7 +337,7 @@ function renderStage(ctx: RenderContext): string {
       </div>
     </div>` : ""}
     ${ctx.beginner ? `<div class="stage-guide-options">
-      <span class="stage-guide-current"><span aria-hidden="true">●</span> 当前中文角色：${esc(guideStageHeading(ctx) || "看这一站的文字")}</span>
+      <span class="stage-guide-current"><span aria-hidden="true">●</span> ${esc(guideStageNote)}</span>
       <button type="button" class="stage3d-action guide-refdes-toggle" data-action="toggle-refdes" aria-pressed="${ctx.beginner.showRefdes}">${ctx.beginner.showRefdes ? "隐藏位号" : "显示位号"}</button>
     </div>` : ""}
     ${data.beginner && !ctx.beginner ? `<button class="stage-guide-entry" type="button" data-action="open-welcome">

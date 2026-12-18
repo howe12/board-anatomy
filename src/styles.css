@@ -4515,6 +4515,7 @@ details.lookup-result[open] > summary .lookup-arrow {
 .beginner-hide-labels .tag-label,
 .beginner-hide-labels .callout {
   opacity: 0 !important;
+  visibility: hidden;
 }
 
 @media (max-width: 1020px) {

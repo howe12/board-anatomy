@@ -237,4 +237,20 @@ describe("T03A rendered entry points", () => {
     expect(html).toContain("本位号功能待核实");
     expect(html).toContain("术语词典");
   });
+
+  it("offers text-directory wording on the 2D small-part station and keeps quiz hints honest", () => {
+    const board = catalog.index.boards[0];
+    const smallSession = { ...createBeginnerSession(), stepIndex: 4 };
+    const smallHtml = renderApp({
+      board,
+      data,
+      state: { ...initial, view: "2d" },
+      beginner: smallSession,
+    });
+    expect(smallHtml).toContain("当前是二维/文本模式");
+    expect(smallHtml).not.toContain("点三维板上的一个");
+    const quizSession = { ...createBeginnerSession(), stepIndex: 5, quizStarted: true };
+    const quizHtml = renderApp({ board, data, state: initial, beginner: quizSession });
+    expect(quizHtml).toContain("先读题；选中器件后才会高亮");
+  });
 });
