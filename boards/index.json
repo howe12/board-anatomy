@@ -19,7 +19,8 @@
             "scene": "scene.json",
             "edges": "edges.json",
             "lessons": "lessons.json",
-            "knowledge": "knowledge.json"
+            "knowledge": "knowledge.json",
+            "beginner": "beginner.json"
           },
           "defaultLessonId": "read-from-card",
           "defaultSelectionId": "lpddr4",

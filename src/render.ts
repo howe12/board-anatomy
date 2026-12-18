@@ -21,12 +21,27 @@ import {
 } from "./state";
 import { escapeXml as esc, renderBoardSvg } from "./boardSvg";
 import { isItemListed } from "./validate";
+import {
+  guideSuppressesSelection,
+  type BeginnerSession,
+} from "./beginner";
+import {
+  renderBeginnerDock,
+  renderBeginnerOverlay,
+  renderBeginnerPanel,
+  guideStageHeading,
+  renderSearchOverlay,
+  renderWelcomeOverlay,
+} from "./beginnerRender";
 
 export type Overlay =
   | { type: "sources"; id: string }
   | { type: "all" }
   | { type: "catalog" }
-  | { type: "detail" };
+  | { type: "detail" }
+  | { type: "welcome"; screen?: "home" | "future" }
+  | { type: "beginner" }
+  | { type: "search" };
 
 export interface RenderContext {
   board: BoardEntry;
@@ -34,6 +49,7 @@ export interface RenderContext {
   state: AppState;
   webglAvailable?: boolean;
   threeError?: string | null;
+  beginner?: BeginnerSession | null;
 }
 
 const KIND_LABELS: Record<string, string> = {
@@ -275,20 +291,30 @@ function renderStage(ctx: RenderContext): string {
   const rev = data.revision;
   const sideText = state.side === "top" ? "正面" : "背面";
   const smallCount = data.scene.smallParts?.length ?? 0;
-  const coreGuide = rev.coreIdentity
-    .map((entry) => {
-      const node = data.scene.nodes.find((candidate) => candidate.id === entry.id);
-      return node?.catalogLabel ? `${entry.refdes} ${node.catalogLabel}` : entry.refdes;
-    })
-    .join(" → ");
   const can3d = ctx.webglAvailable !== false && !ctx.threeError;
   const show3d = state.view === "3d" && can3d;
+  const suppressSelection = Boolean(
+    ctx.beginner && data.beginner && guideSuppressesSelection(ctx.beginner, data.beginner),
+  );
+  const beginnerHideLabels = Boolean(
+    !show3d && ctx.beginner && !ctx.beginner.showRefdes,
+  );
+  const guideHeading = ctx.beginner ? guideStageHeading(ctx) : "";
+  const guideStageNote = guideHeading
+    ? `当前中文角色：${guideHeading}`
+    : ctx.beginner &&
+        data.beginner &&
+        ctx.beginner.quizIndex >= data.beginner.quiz.prompts.length
+      ? "导览完成，可回看或继续读卡"
+      : suppressSelection
+        ? "先读题；选中器件后才会高亮"
+        : "看这一站的文字";
   const viewButton = (view: "3d" | "2d", label: string) =>
     `<button type="button" data-action="set-view" data-view="${view}" aria-pressed="${state.view === view}"${view === "3d" && !can3d ? " disabled" : ""}>${label}</button>`;
   const board =
     show3d
       ? `<div class="board-wrap stage-3d-slot" data-stage3d-slot><div class="stage3d-loading" role="status">正在准备三维视图…</div></div>`
-      : `<div class="board-wrap ${state.side === "bottom" ? "is-back-view" : "is-front-view"}">${renderBoardSvg(data, state).svg}</div>`;
+      : `<div class="board-wrap ${state.side === "bottom" ? "is-back-view" : "is-front-view"}${suppressSelection ? " guide-suppress-selection" : ""}${beginnerHideLabels ? " beginner-hide-labels" : ""}">${renderBoardSvg(data, state).svg}</div>`;
   const fallbackNote = !can3d
     ? `<p class="stage-fallback-note" role="status">${esc(ctx.threeError ?? "当前浏览器不支持 WebGL2，已显示二维图解。")}</p>`
     : "";
@@ -309,16 +335,16 @@ function renderStage(ctx: RenderContext): string {
         <button type="button" class="stage3d-action" data-action="reset-view">复位视角</button>
         <button type="button" class="stage3d-action stage3d-return" data-action="return-lift" ${state.liftedId ? "" : "disabled"}>回装</button>
       </div>
-    </div>
-    <details class="stage3d-guide">
-      <summary>第一次看板？先认大件，再看小件</summary>
-      <div class="stage3d-guide-body">
-        <p><b>先找核心三件：</b>${esc(coreGuide || "带 U / J 编号的大件")}。翻到背面能把卡槽和卡分开看。</p>
-        <p><b>读丝印：</b>U 芯片/模组 · J 接口/卡槽 · R 电阻 · C 电容 · L 电感 · Y 晶振 · Q 晶体管 · D 二极管。</p>
-        <p>本板位号图可读到 <b>${smallCount}</b> 个小件；在三维里把它们悬停或点一下，能看位号与类别。小件通常围绕大芯片做去耦、上拉/下拉、滤波或转换，不是新的“主控”或“存储”。</p>
-        <p class="stage3d-guide-note">小件位置来自 ${esc(rev.label)} 位号图文字锚点；大小、朝向和走线纹理为教学示意，不是实测或真实布线。</p>
-      </div>
-    </details>` : ""}
+    </div>` : ""}
+    ${ctx.beginner ? `<div class="stage-guide-options">
+      <span class="stage-guide-current"><span aria-hidden="true">●</span> ${esc(guideStageNote)}</span>
+      <button type="button" class="stage3d-action guide-refdes-toggle" data-action="toggle-refdes" aria-pressed="${ctx.beginner.showRefdes}">${ctx.beginner.showRefdes ? "隐藏位号" : "显示位号"}</button>
+    </div>` : ""}
+    ${data.beginner && !ctx.beginner ? `<button class="stage-guide-entry" type="button" data-action="open-welcome">
+      <span class="stage-guide-entry-mark" aria-hidden="true">?</span>
+      <span class="stage-guide-entry-copy"><strong>第一次看板？</strong><span>先认大件，再看小件 · 零基础导览</span></span>
+      <span class="stage-guide-entry-arrow" aria-hidden="true">→</span>
+    </button>` : ""}
     ${fallbackNote}
     <p class="stage-caption">${show3d ? `器件位号与小件锚点来自 ${esc(rev.label)} 位号图；三维外形、材质、高度与走线纹理为教学示意` : `二维图解只标主要模块；三维视图还显示位号图中 ${smallCount > 0 ? `${smallCount} 个 R/C/L 等小件` : "R/C/L 等小件"}`}</p>
     <p class="sr-only" aria-live="polite">当前显示：${sideText} · ${show3d ? "三维视图" : "二维图解"}${state.mode === "lesson" ? ` · 读取过程第 ${state.t + 1} 步` : " · 自由探索"}</p>
@@ -379,7 +405,8 @@ export function renderApp(ctx: RenderContext): string {
   const { board, data, state } = ctx;
   const rev = data.revision;
   const listed = getListedItems(data, state);
-  return `<div class="app-shell" data-mode="${esc(state.mode)}" data-side="${esc(state.side)}" data-view="${esc(state.view)}">
+  const beginner = ctx.beginner ?? null;
+  return `<div class="app-shell" data-mode="${esc(state.mode)}" data-side="${esc(state.side)}" data-view="${esc(state.view)}"${beginner ? ' data-guide="true"' : ""}>
     <header class="topbar">
       <div class="brand">
         ${renderBrandMark()}
@@ -392,19 +419,20 @@ export function renderApp(ctx: RenderContext): string {
       </div>
       <div class="topbar-end">
         <span class="doc-label">${esc(rev.displayLabel)} · ${esc(rev.notice)}</span>
+        <button class="lookup-button" type="button" data-action="open-search" title="按位号、型号、中文或别名查器件和术语"><span aria-hidden="true">⌕</span> 查位号 / 术语</button>
         <button class="reset-button" type="button" data-action="reset" title="复位到首次打开状态">复位</button>
       </div>
     </header>
     <main class="workspace">
       ${renderCatalogPanel(ctx)}
       ${renderStage(ctx)}
-      ${renderDetailPanel(ctx)}
+      ${beginner ? renderBeginnerPanel(ctx) : renderDetailPanel(ctx)}
     </main>
     <div class="mobile-actions" aria-label="移动端面板">
       <button class="mobile-action-button" type="button" data-action="open-catalog"><span aria-hidden="true">☰</span> 模块目录 <span class="mobile-count">${getPrimaryItemsCount(ctx)}</span></button>
       <button class="mobile-action-button is-primary" type="button" data-action="open-detail">查看讲解 <span aria-hidden="true">→</span></button>
     </div>
-    ${renderLessonDock(ctx)}
+    ${beginner ? renderBeginnerDock(ctx) : renderLessonDock(ctx)}
     <p class="sr-only" id="app-status" aria-live="polite"></p>
     <span class="sr-only" data-derived-count>${listed.length}</span>
   </div>`;
@@ -536,6 +564,12 @@ export function renderOverlay(overlay: Overlay, ctx: RenderContext): string {
       return renderCatalogOverlay(ctx);
     case "detail":
       return renderDetailOverlay(ctx);
+    case "welcome":
+      return renderWelcomeOverlay(ctx, overlay.screen ?? "home");
+    case "beginner":
+      return renderBeginnerOverlay(ctx);
+    case "search":
+      return renderSearchOverlay(ctx);
   }
 }
 
@@ -551,6 +585,12 @@ export function overlayLabel(overlay: Overlay, ctx: RenderContext): string {
       return "模块目录";
     case "detail":
       return "器件讲解";
+    case "welcome":
+      return overlay.screen === "future" ? "学画一块板 · 路线预览" : "第一次看板 · 入门入口";
+    case "beginner":
+      return "第一次看板 · 零基础导览";
+    case "search":
+      return "查位号与术语";
   }
 }
 

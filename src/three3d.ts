@@ -16,6 +16,13 @@ import { getSelectedNode } from "./state";
 
 export interface Stage3DOptions {
   onSelect: (id: string) => void;
+  onSmallPartSelect?: (refdes: string) => void;
+}
+
+export interface Stage3DContext {
+  data: RevisionData;
+  state: AppState;
+  annotation?: { beginner: boolean; showRefdes: boolean; suppressSelection?: boolean };
 }
 
 type Vec3Tuple = [number, number, number];
@@ -466,6 +473,14 @@ export class BoardStage3D {
   };
   private data: RevisionData | null = null;
   private state: AppState | null = null;
+  private annotation: {
+    beginner: boolean;
+    showRefdes: boolean;
+    suppressSelection?: boolean;
+  } = {
+    beginner: false,
+    showRefdes: false,
+  };
   private active = false;
   private becameActive = false;
   private rafId = 0;
@@ -504,7 +519,7 @@ export class BoardStage3D {
 
   constructor(
     host: HTMLDivElement,
-    ctx: { data: RevisionData; state: AppState },
+    ctx: Stage3DContext,
     options: Stage3DOptions,
   ) {
     this.host = host;
@@ -622,7 +637,7 @@ export class BoardStage3D {
     this.resetCamera();
   }
 
-  update(ctx: { data: RevisionData; state: AppState }): void {
+  update(ctx: Stage3DContext): void {
     if (this.destroyed) return;
     const path = ctx.data.revision.path;
     if (path !== this.currentPath) {
@@ -633,6 +648,7 @@ export class BoardStage3D {
     }
     this.data = ctx.data;
     this.state = ctx.state;
+    this.annotation = ctx.annotation ?? { beginner: false, showRefdes: false };
     this.applyState(ctx.state);
     this.requestFrame();
   }
@@ -1208,26 +1224,41 @@ export class BoardStage3D {
     this.selectedVisualId = this.resolveSelectedVisualId(state);
     const liftTargetId = this.resolveLiftVisualId(state.liftedId);
     for (const [id, runtime] of this.nodes) {
-      const selected = id === this.selectedVisualId;
+      const selected = !this.annotation.suppressSelection && id === this.selectedVisualId;
       runtime.outline.visible = selected;
       runtime.halo.visible = selected;
       const target = selected ? 1 : 0;
       const desiredSide = state.side === runtime.side;
       if (runtime.label) {
-        const showLabel =
+        let showLabel = Boolean(
           isSceneNodeDrawable(runtime.node, this.data.inventory, config, state.variant) &&
           desiredSide &&
-          runtime.node.geometry?.label;
+          runtime.node.geometry?.label,
+        );
+        let labelText =
+          selected && runtime.node.callout
+            ? runtime.node.callout.text
+            : runtime.node.geometry?.label ?? "";
+        if (this.annotation.beginner) {
+          const item = this.data.inventory.find((candidate) => candidate.id === id);
+          if (this.annotation.showRefdes) {
+            labelText = item?.refdes ?? runtime.node.geometry?.label ?? "";
+          } else {
+            // Guided mode first shows one Chinese role for the current focus,
+            // not a wall of model/designator strings. The toggle reveals all.
+            showLabel = Boolean(showLabel && selected);
+            labelText =
+              runtime.node.catalogLabel ??
+              runtime.node.callout?.text ??
+              runtime.node.geometry?.label ??
+              "";
+          }
+        }
         runtime.label.dataset.enabled = showLabel ? "1" : "0";
         runtime.label.style.display = showLabel ? "block" : "none";
-        if (showLabel) {
-          runtime.label.textContent =
-            selected && runtime.node.callout
-              ? runtime.node.callout.text
-              : runtime.node.geometry?.label ?? "";
-          runtime.label.classList.toggle("is-selected", selected);
-          runtime.label.classList.toggle("is-hovered", this.hoverId === id);
-        }
+        runtime.label.textContent = labelText;
+        runtime.label.classList.toggle("is-selected", selected);
+        runtime.label.classList.toggle("is-hovered", this.hoverId === id);
       }
       if (runtime.probe) {
         runtime.probe.dataset.enabled = selected || this.hoverId === id ? "1" : "0";
@@ -1583,8 +1614,10 @@ export class BoardStage3D {
         this.hideSmallTooltip();
       } else {
         const part = this.pickSmallPart(event);
-        if (part) this.showSmallTooltip(part, event);
-        else this.hideSmallTooltip();
+        if (part) {
+          this.showSmallTooltip(part, event);
+          this.options.onSmallPartSelect?.(part.refdes);
+        } else this.hideSmallTooltip();
       }
     } else {
       this.hideSmallTooltip();

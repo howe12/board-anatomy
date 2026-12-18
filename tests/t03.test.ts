@@ -121,13 +121,13 @@ describe("T03 realism: SMB small-part layer", () => {
     expect(silk.every((entry) => entry.side === "bottom")).toBe(true);
   });
 
-  it("exposes the small-part count and a beginner silk guide in the rendered app", () => {
+  it("exposes the beginner entry and the designator/term lookup in the rendered app", () => {
     const board = catalog.index.boards[0];
     const html = renderApp({ board, data, state: initial });
-    expect(html).toContain("stage3d-guide");
-    expect(html).toContain("382");
-    expect(html).toContain("R 电阻");
-    expect(html).toContain("不是新的“主控”或“存储”");
+    expect(html).toContain('data-action="open-welcome"');
+    expect(html).toContain("第一次看板？");
+    expect(html).toContain('data-action="open-search"');
+    expect(html).toContain("查位号 / 术语");
   });
 
   it("rejects duplicate/out-of-frame/malformed small parts", () => {

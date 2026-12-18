@@ -4,6 +4,8 @@
 
 > 2026-12-18：T01、T02 已按 PR #1 → #2 → #3 以 merge commit 合入 main（合并后 `c0b9bd2`）；T02-R1 复审通过。T03 三维学习页已随 PR #4 合入 main，并由 GitHub Actions 发布到 [GitHub Pages](https://howe12.github.io/board-anatomy/)；[部署说明](DEPLOYMENT.md)。随后 PR #5 追加真实风格板面与位号图 382 小件层（[读图说明](BOARD-READING.md)/[T03 验证](T03-verification.md)）。T04 未开始。详见 [项目进度](PROGRESS.md)。
 
+> 2026-12-18（T03A 实现，待独立评审）：零基础六站导览、中文术语就地解释、位号/型号/别名搜索、小件证据样本和可重试四角色配对已由分支 `dsh/t03a-beginner-guide` 实现；手机与无 WebGL2 文本路线可完成，既有 3D/二维交互保留。见 [T03A 验证记录](T03A-verification.md) 与 [开源项目实现调研](OPEN-SOURCE-RESEARCH.md)。未合并、未部署，T04 未开始。
+
 | 任务 | 工作与输入 | 通过标准 |
 |---|---|---|
 | T01 | [核对资料](T01.md) | 核心三件定位可追溯，区分版本与选配，提交缺口清单 |

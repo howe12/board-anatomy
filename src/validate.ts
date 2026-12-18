@@ -3,6 +3,7 @@ import type {
   BoardEdge,
   BoardFrame,
   BoardsIndex,
+  BeginnerGuideFile,
   CoreIdentity,
   InventoryItem,
   KnowledgeCard,
@@ -15,6 +16,14 @@ import type {
   VariantConfig,
 } from "./types";
 import { MATERIAL_KEYS } from "./types";
+import {
+  BEGINNER_TERM_BY_ID,
+  BEGINNER_TERMS,
+  BEGINNER_STEP_IDS,
+  GUIDE_INLINE_TERM_IDS,
+  normalizeLookupQuery,
+  type GlossaryTerm,
+} from "./beginner";
 
 const EDGE_KINDS = new Set(["power", "control", "data"]);
 const EDGE_SCOPES = new Set(["physical", "logical"]);
@@ -697,6 +706,12 @@ export function validateIndex(index: BoardsIndex): string[] {
       for (const key of ["inventory", "sources", "scene", "edges", "lessons", "knowledge"] as const) {
         if (!nonEmpty(revision.files?.[key])) errors.push(`index: revision ${revision.id} missing file ${key}`);
       }
+      if (
+        revision.files?.beginner !== undefined &&
+        !nonEmpty(revision.files.beginner)
+      ) {
+        errors.push(`index: revision ${revision.id} has an empty beginner file`);
+      }
       for (const entry of revision.coreIdentity ?? []) {
         if (!nonEmpty(entry.id) || !nonEmpty(entry.refdes)) {
           errors.push(`index: revision ${revision.id} bad coreIdentity`);
@@ -735,6 +750,254 @@ export function validateRevision(
   }
   if (revision.defaultView === "3d" && !data.scene.view3d) {
     errors.push("defaultView 3d requires scene.view3d");
+  }
+  if (data.beginner) {
+    errors.push(...validateBeginnerData(data.beginner, data));
+    errors.push(...validateBeginnerGlossary());
+  }
+  return errors;
+}
+
+function checkSourceRefs(
+  ids: unknown,
+  label: string,
+  known: Set<string>,
+  errors: string[],
+): void {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    errors.push(`${label}: sourceIds empty`);
+    return;
+  }
+  for (const id of ids) {
+    if (typeof id !== "string" || !known.has(id)) {
+      errors.push(`${label}: unknown sourceId ${String(id)}`);
+    }
+  }
+}
+
+/**
+ * T03A content checks. References stay as IDs only; all human text comes from
+ * the per-revision beginner file, while generic terms live in beginner.ts.
+ */
+export function validateBeginnerData(
+  beginner: BeginnerGuideFile,
+  data: RevisionData,
+): string[] {
+  const errors: string[] = [];
+  const sourceIds = new Set(data.sources.map((source) => source.id));
+  const inventoryIds = new Set(data.inventory.map((item) => item.id));
+  const smallParts = new Map(
+    (data.scene.smallParts ?? []).map((part) => [part.refdes, part]),
+  );
+  if (beginner.schemaVersion !== 1) errors.push("beginner: schemaVersion must be 1");
+  for (const key of ["id", "title", "kicker", "intro", "disclaimer"] as const) {
+    if (!nonEmpty(beginner[key])) errors.push(`beginner: missing ${key}`);
+  }
+  if (!Array.isArray(beginner.roles) || beginner.roles.length === 0) {
+    errors.push("beginner: roles empty");
+  } else {
+    const seen = new Set<string>();
+    beginner.roles.forEach((role, index) => {
+      const label = `beginner role[${index}]`;
+      if (!nonEmpty(role.id)) errors.push(`${label}: missing id`);
+      if (seen.has(role.id)) errors.push(`${label}: duplicate id ${role.id}`);
+      seen.add(role.id);
+      for (const key of ["label", "body"] as const) {
+        if (!nonEmpty(role[key])) errors.push(`${label}: missing ${key}`);
+      }
+      if (!inventoryIds.has(role.focusId)) {
+        errors.push(`${label}: unknown focusId ${String(role.focusId)}`);
+      }
+      checkSourceRefs(role.sourceIds, `${label} ${role.id ?? ""}`, sourceIds, errors);
+    });
+  }
+
+  const steps = beginner.steps as Partial<BeginnerGuideFile["steps"]> | undefined;
+  for (const stepId of BEGINNER_STEP_IDS) {
+    const step = steps?.[stepId];
+    if (!step) {
+      errors.push(`beginner: missing step ${stepId}`);
+      continue;
+    }
+    if (!nonEmpty(step.question)) errors.push(`beginner step ${stepId}: missing question`);
+    if (!nonEmpty(step.lead)) errors.push(`beginner step ${stepId}: missing lead`);
+    checkSourceRefs(step.sourceIds, `beginner step ${stepId}`, sourceIds, errors);
+    for (const key of [
+      "actionLabel",
+      "successTitle",
+      "success",
+      "deep",
+      "powerOff",
+    ] as const) {
+      if (step[key] !== undefined && !nonEmpty(step[key])) {
+        errors.push(`beginner step ${stepId}: empty ${key}`);
+      }
+    }
+    if (step.answerFocusId !== undefined) {
+      if (!inventoryIds.has(step.answerFocusId)) {
+        errors.push(`beginner step ${stepId}: unknown answerFocusId ${step.answerFocusId}`);
+      }
+    }
+    if (step.wrong !== undefined) {
+      for (const [id, explanation] of Object.entries(step.wrong)) {
+        if (!inventoryIds.has(id)) {
+          errors.push(`beginner step ${stepId}: unknown wrong id ${id}`);
+        }
+        if (!nonEmpty(explanation)) {
+          errors.push(`beginner step ${stepId}: empty wrong explanation for ${id}`);
+        }
+      }
+    }
+  }
+
+  if (!Array.isArray(beginner.socInternal) || beginner.socInternal.length === 0) {
+    errors.push("beginner: socInternal empty");
+  } else {
+    const seen = new Set<string>();
+    for (const part of beginner.socInternal) {
+      if (!nonEmpty(part.id) || !nonEmpty(part.label) || !nonEmpty(part.text)) {
+        errors.push("beginner: invalid socInternal part");
+      }
+      if (seen.has(part.id)) errors.push(`beginner: duplicate socInternal id ${part.id}`);
+      seen.add(part.id);
+    }
+  }
+
+  if (
+    !beginner.smallPartCopy ||
+    !nonEmpty(beginner.smallPartCopy.whyMany) ||
+    !nonEmpty(beginner.smallPartCopy.missingOne)
+  ) {
+    errors.push("beginner: smallPartCopy incomplete");
+  }
+  if (!Array.isArray(beginner.smallPartSamples)) {
+    errors.push("beginner: smallPartSamples must be an array");
+  } else {
+    const seen = new Set<string>();
+    for (const sample of beginner.smallPartSamples) {
+      const label = `beginner small sample ${sample.refdes}`;
+      if (seen.has(sample.refdes)) errors.push(`${label}: duplicate refdes`);
+      seen.add(sample.refdes);
+      const part = smallParts.get(sample.refdes);
+      if (!part) errors.push(`${label}: refdes not in scene.smallParts`);
+      if (part && part.kind !== sample.kind) errors.push(`${label}: kind mismatch`);
+      if (sample.evidenceLevel !== "verified" && sample.evidenceLevel !== "category-only") {
+        errors.push(`${label}: bad evidenceLevel`);
+      }
+      for (const key of [
+        "categoryLabel",
+        "commonPurpose",
+        "evidence",
+      ] as const) {
+        if (!nonEmpty(sample[key])) errors.push(`${label}: missing ${key}`);
+      }
+      checkSourceRefs(sample.sourceIds, label, sourceIds, errors);
+    }
+  }
+
+  const targets = beginner.quiz?.targets;
+  const prompts = beginner.quiz?.prompts;
+  if (!Array.isArray(targets) || targets.length === 0) {
+    errors.push("beginner: quiz targets empty");
+  } else {
+    const ids = new Set(targets.map((target) => target.id));
+    for (const target of targets) {
+      const label = `beginner quiz target ${target.id}`;
+      if (!nonEmpty(target.id) || !nonEmpty(target.label) || !nonEmpty(target.short)) {
+        errors.push(`${label}: incomplete target`);
+      }
+      if (target.focusId !== null && !inventoryIds.has(target.focusId)) {
+        errors.push(`${label}: unknown focusId ${String(target.focusId)}`);
+      }
+      checkSourceRefs(target.sourceIds, label, sourceIds, errors);
+    }
+    if (!Array.isArray(prompts) || prompts.length === 0) {
+      errors.push("beginner: quiz prompts empty");
+    } else {
+      const promptIds = new Set<string>();
+      for (const prompt of prompts) {
+        const label = `beginner quiz prompt ${prompt.id}`;
+        if (!nonEmpty(prompt.id) || !nonEmpty(prompt.prompt) || !nonEmpty(prompt.success)) {
+          errors.push(`${label}: incomplete prompt`);
+        }
+        if (promptIds.has(prompt.id)) errors.push(`${label}: duplicate id`);
+        promptIds.add(prompt.id);
+        if (!ids.has(prompt.answerId)) errors.push(`${label}: unknown answerId ${prompt.answerId}`);
+        for (const targetId of ids) {
+          if (targetId === prompt.answerId) continue;
+          if (!nonEmpty(prompt.wrong?.[targetId])) {
+            errors.push(`${label}: missing wrong explanation for ${targetId}`);
+          }
+        }
+        checkSourceRefs(prompt.sourceIds, label, sourceIds, errors);
+      }
+    }
+  }
+
+  if (!Array.isArray(beginner.aliases)) {
+    errors.push("beginner: aliases must be an array");
+  } else {
+    const owners = new Map<string, string>();
+    for (const entry of beginner.aliases) {
+      if (!inventoryIds.has(entry.id)) {
+        errors.push(`beginner alias: unknown id ${entry.id}`);
+      }
+      if (!Array.isArray(entry.aliases) || entry.aliases.length === 0) {
+        errors.push(`beginner alias ${entry.id}: empty aliases`);
+        continue;
+      }
+      for (const raw of entry.aliases) {
+        const alias = normalizeLookupQuery(raw);
+        if (!alias) {
+          errors.push(`beginner alias ${entry.id}: empty alias`);
+          continue;
+        }
+        const owner = owners.get(alias);
+        if (owner && owner !== entry.id) {
+          errors.push(`beginner alias conflict: ${raw} (${owner} vs ${entry.id})`);
+        }
+        owners.set(alias, entry.id);
+      }
+    }
+  }
+  return errors;
+}
+
+/** Generic dictionary checks: unique aliases, required terms and valid inline references. */
+export function validateGlossaryTerms(terms: readonly GlossaryTerm[]): string[] {
+  const errors: string[] = [];
+  const seen = new Map<string, string>();
+  const ids = new Set<string>();
+  for (const term of terms) {
+    if (!nonEmpty(term.id) || !nonEmpty(term.label)) {
+      errors.push("glossary: term missing id/label");
+    }
+    if (ids.has(term.id)) errors.push(`glossary: duplicate id ${term.id}`);
+    ids.add(term.id);
+    for (const key of ["chinese", "plain", "example", "confused"] as const) {
+      if (!nonEmpty(term[key])) errors.push(`glossary ${term.id}: missing ${key}`);
+    }
+    const names = [term.label, ...(term.aliases ?? [])];
+    for (const raw of names) {
+      const alias = normalizeLookupQuery(raw);
+      if (!alias) {
+        errors.push(`glossary ${term.id}: empty alias`);
+        continue;
+      }
+      const owner = seen.get(alias);
+      if (owner && owner !== term.id) {
+        errors.push(`glossary alias conflict: ${raw} (${owner} vs ${term.id})`);
+      }
+      seen.set(alias, term.id);
+    }
+  }
+  return errors;
+}
+
+export function validateBeginnerGlossary(): string[] {
+  const errors = validateGlossaryTerms(BEGINNER_TERMS);
+  for (const id of GUIDE_INLINE_TERM_IDS) {
+    if (!BEGINNER_TERM_BY_ID.has(id)) errors.push(`glossary: inline reference unknown: ${id}`);
   }
   return errors;
 }

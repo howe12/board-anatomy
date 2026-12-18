@@ -587,7 +587,7 @@ async function waitDialogClosed(page) {
     1280,
     720,
     false,
-    "",
+    "#view=3d",
     '.stage3d-host[data-ready="true"]',
   );
   check(
@@ -623,21 +623,12 @@ async function waitDialogClosed(page) {
     "U10 is initially selected in 3D but not pre-lifted",
   );
 
-  // The beginner guide is a native details disclosure. Opening it must not
-  // shrink the board (the body overlays rather than entering flex layout).
-  const boardBeforeGuide = await page.locator(".stage-3d-slot").boundingBox();
-  await page.locator(".stage3d-guide summary").click();
-  const guideText = await page.locator(".stage3d-guide-body").innerText();
-  const boardDuringGuide = await page.locator(".stage-3d-slot").boundingBox();
   check(
-    (await page.locator(".stage3d-guide").getAttribute("open")) !== null &&
-      guideText.includes("382") &&
-      guideText.includes("R 电阻") &&
-      guideText.includes("U1 主控芯片") &&
-      Math.abs((boardBeforeGuide?.height ?? 0) - (boardDuringGuide?.height ?? 0)) < 2,
-    "opening the beginner board guide explains U/J/R/C silk without resizing the 3D board",
+    (await page.locator('[data-action="open-welcome"]').count()) === 1 &&
+      (await page.locator(".stage3d-guide").count()) === 0 &&
+      (await page.locator('[data-action="open-search"]').count()) === 1,
+    "the folded guide became one beginner entry; designator lookup is reachable without a third column",
   );
-  await page.locator(".stage3d-guide summary").click();
 
   // Scan for one projected small part with synthetic pointermoves, then verify
   // the real mouse route shows the refdes/type tooltip and never changes state.
